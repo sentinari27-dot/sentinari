@@ -27,3 +27,8 @@
 /docs/Sentinari_Brochure_V2.docx filter=lfs diff=lfs merge=lfs -text
 /docs/Sentinari_Brochure_V2.pdf filter=lfs diff=lfs merge=lfs -text
 /docs/Sentinari_Master_Brochure.pdf filter=lfs diff=lfs merge=lfs -text
+/docs/Sentinari[[:space:]]Brochure[[:space:]]V3.docx filter=lfs diff=lfs merge=lfs -text
+/docs/Sentinari[[:space:]]Brochure.pdf filter=lfs diff=lfs merge=lfs -text
+/docs/Sentinari_Brochure.docx filter=lfs diff=lfs merge=lfs -text
+/docs/Sentinari_Brochure.pdf filter=lfs diff=lfs merge=lfs -text
+/docs/Sentinari_Brochure_V3.docx filter=lfs diff=lfs merge=lfs -text
