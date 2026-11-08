@@ -21,3 +21,4 @@
 /docs/Topological[[:space:]]Data[[:space:]]Analysis.mp4 filter=lfs diff=lfs merge=lfs -text
 /showcase_portal/Topological[[:space:]]Data[[:space:]]Analysis.mp4 filter=lfs diff=lfs merge=lfs -text
 /templates/Topological[[:space:]]Data[[:space:]]Analysis.mp4 filter=lfs diff=lfs merge=lfs -text
+/docs/Sentinari[[:space:]]Brochure.docx filter=lfs diff=lfs merge=lfs -text
