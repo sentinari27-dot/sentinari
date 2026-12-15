@@ -318,12 +318,21 @@ def build_page(template_name: str, out_name: str, route: str, inject_rail: bool,
     api_base = (
         "\n    <script>\n"
         "      window.API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8099' : '';\n"
-        "      document.addEventListener('DOMContentLoaded', function(){ var b=document.createElement('a'); b.href='https://calendly.com/rodenbecker-za'; b.target='_blank'; b.rel='noopener'; b.style.cssText='display:block;margin:0;padding:10px 16px;background:rgba(234,179,8,0.14);border-bottom:1px solid rgba(234,179,8,0.35);color:#fde68a;font-size:0.9rem;text-align:center;text-decoration:none;cursor:pointer;'; b.textContent='Demo - not functional. Book a free orientation session.'; document.body.insertBefore(b, document.body.firstChild); });\n"
         "      if (!window.API_BASE) { document.addEventListener('DOMContentLoaded', function(){ document.querySelectorAll('.local-only').forEach(function(el){ el.style.display='none'; }); }); }\n"
         "    </script>\n"
     )
     if "</head>" in html and "window.API_BASE =" not in html:
         html = html.replace("</head>", api_base + "</head>", 1)
+
+    # Insert a real HTML demo banner at the top of every page.
+    demo_banner = (
+        '\n    <a href="https://calendly.com/rodenbecker-za" target="_blank" rel="noopener" '
+        'style="display:block;margin:0;padding:10px 16px;background:rgba(234,179,8,0.14);'
+        'border-bottom:1px solid rgba(234,179,8,0.35);color:#fde68a;font-size:0.9rem;'
+        'text-align:center;text-decoration:none;">Demo - not functional. Book a free orientation session.</a>\n'
+    )
+    if "Demo - not functional. Book a free orientation session." not in html:
+        html = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + demo_banner, html, count=1, flags=re.IGNORECASE)
 
     # Remove localhost-only interactive links from the public showcase.
     html = re.sub(r'<a\b[^>]*\bclass="[^"]*local-only[^"]*"[^>]*>.*?</a>', '', html, flags=re.IGNORECASE | re.DOTALL)
