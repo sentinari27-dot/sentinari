@@ -231,12 +231,23 @@ def is_architect_authorized(request: Any, settings: dict[str, Any] | None = None
         return False
 
     # 0. Local sovereign workstation check:
-    # Dr. Pierre C. Wepener operates Sentinari locally. Requests from localhost / loopback
-    # are automatically granted full Chief Architect privileges without restriction.
+    # Direct local requests may be granted Chief Architect privileges. Requests that
+    # carry proxy/forwarding headers are treated as remote, even when their immediate
+    # client is loopback, so tunneled or proxied traffic cannot bypass the passkey.
     try:
         client_host = getattr(getattr(request, "client", None), "host", "")
         if client_host in ("127.0.0.1", "localhost", "::1", "testclient"):
-            return True
+            headers = getattr(request, "headers", None)
+            proxy_headers = (
+                "x-forwarded-for",
+                "x-forwarded-proto",
+                "x-forwarded-host",
+                "x-real-ip",
+                "cf-connecting-ip",
+                "forwarded",
+            )
+            if not any(headers.get(name) for name in proxy_headers if hasattr(headers, "get")):
+                return True
     except Exception:
         pass
 
