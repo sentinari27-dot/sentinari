@@ -1,3 +1,4 @@
+d:/sentinari/gemma filter=lfs diff=lfs merge=lfs -text
 /pattern_discovery/black-box-pivot/datacards/Claude[[:space:]]Fable[[:space:]]5.1[[:space:]]&[[:space:]]Claude[[:space:]]Mythos[[:space:]]5.1[[:space:]]System[[:space:]]Card.pdf filter=lfs diff=lfs merge=lfs -text
 /pattern_discovery/black-box-pivot/datacards/Claude[[:space:]]Mythos[[:space:]]Preview[[:space:]]System[[:space:]]Card.pdf filter=lfs diff=lfs merge=lfs -text
 /pattern_discovery/black-box-pivot/datacards/Claude[[:space:]]Opus[[:space:]]4.7[[:space:]]System[[:space:]]Card.pdf filter=lfs diff=lfs merge=lfs -text
