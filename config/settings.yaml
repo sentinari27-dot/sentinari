@@ -17,7 +17,7 @@ paths:
   qualia_files: []
 llm:
   provider: openai_compatible
-  chat_model: gemma-4-26B_q4_0-it
+  chat_model: gemma-4-12b-it-qat-q4_0
   embedding_model: Qwen3-Embedding-0.6B-Q8_0
   chat_timeout_seconds: 300
   max_output_tokens: 4096
@@ -67,6 +67,7 @@ security:
     - ollama
     - openai_compatible
     allowed_chat_models:
+    - gemma-4-12b-it-qat-q4_0
     - gemma-4-26B_q4_0-it
     - qwen3-14b-onnx
     - gemma4:12B

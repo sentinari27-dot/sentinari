@@ -1,4 +1,4 @@
-"""Sentinari Inference Server — Local Gemma 4 26B GGUF Bridge (RTX 5070 Ti)."""
+"""Sentinari Inference Server — Local Gemma 4 12B GGUF Bridge (RTX 5070 Ti)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 SETTINGS_PATH = Path(__file__).resolve().parent / "inference_settings.yaml"
 LLAMA_BACKEND_URL = "http://127.0.0.1:8101"
-GGUF_MODEL_PATH = r"D:\sentinari\Gemma\gemma-4-26B-A4B-it-qat-q4_0-gguf\gemma-4-26B_q4_0-it.gguf"
+GGUF_MODEL_PATH = r"D:\sentinari\Gemma\gemma-4-12B-it-qat-q4_0-gguf\gemma-4-12b-it-qat-q4_0.gguf"
 
 
 def _load_settings() -> dict[str, Any]:
@@ -135,7 +135,7 @@ class LocalLlamaBridgeEngine:
         self.execution_provider = "cuda (RTX 5070 Ti)"
         self.max_length = int(MODEL_CFG.get("max_length") or 8192)
         self.load_seconds = 0.0
-        self.detail = "Connected to local Gemma 4 26B GGUF backend (:8101)"
+        self.detail = "Connected to local Gemma 4 12B GGUF backend (:8101)"
 
     def _ping_backend(self) -> bool:
         try:
@@ -179,7 +179,7 @@ class LocalLlamaBridgeEngine:
     ) -> str:
         payload = json.dumps(
             {
-                "model": "gemma-4-26b",
+                "model": "gemma-4-12b",
                 "messages": messages,
                 "max_tokens": int(max_tokens),
                 "temperature": float(temperature),
@@ -211,7 +211,7 @@ def _bump(key: str) -> None:
         COUNTS[key] = COUNTS.get(key, 0) + 1
 
 
-app = FastAPI(title="Sentinari Inference Server (Gemma 4 26B Local)", version="0.2.0")
+app = FastAPI(title="Sentinari Inference Server (Gemma 4 12B Local)", version="0.2.0")
 
 
 class ChatRequest(BaseModel):
@@ -306,7 +306,7 @@ def inference_chat(request: ChatRequest) -> dict[str, Any]:
                 temperature=temperature,
                 top_p=top_p,
             )
-            engine_label = "gemma-4-26b:cuda"
+            engine_label = "gemma-4-12b:cuda"
         else:
             reply = (
                 "[Sentinari inference: local Gemma 4 backend (:8101) not started yet. "
@@ -331,7 +331,7 @@ def inference_chat(request: ChatRequest) -> dict[str, Any]:
             "reply": reply,
             "domain": domain,
             "persona": PERSONA_NAME,
-            "model": "gemma-4-26b-q4_0-local",
+            "model": "gemma-4-12b-q4_0-local",
             "degraded": not ENGINE.is_loaded(),
             "elapsed_ms": elapsed_ms,
         }
@@ -378,7 +378,7 @@ def inference_log(limit: int = 20) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Sentinari Gemma 4 26B inference bridge")
+    parser = argparse.ArgumentParser(description="Sentinari Gemma 4 12B inference bridge")
     parser.add_argument("--host", default=HOST)
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--model", default=None)

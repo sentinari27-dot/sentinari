@@ -2,7 +2,7 @@
 setlocal
 set "ROOT=%~dp0"
 set "SERVER=%ROOT%llama_server\llama-server.exe"
-set "CHAT_MODEL=%ROOT%Gemma\gemma-4-26B-A4B-it-qat-q4_0-gguf\gemma-4-26B_q4_0-it.gguf"
+set "CHAT_MODEL=%ROOT%Gemma\gemma-4-12B-it-qat-q4_0-gguf\gemma-4-12b-it-qat-q4_0.gguf"
 set "EMBED_MODEL=%ROOT%Gemma\Qwen3-Embedding-0.6B-Q8_0.gguf"
 
 if not exist "%SERVER%" (
