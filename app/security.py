@@ -67,32 +67,19 @@ def get_admin_auth_settings(settings: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(admin_auth, dict):
         admin_auth = {}
 
-    enabled = _env_flag(
-        "SENTINARI_ADMIN_AUTH_ENABLED",
-        _env_flag("SMI_ADMIN_AUTH_ENABLED", bool(admin_auth.get("enabled", False))),
-    )
-    username = (
-        os.environ.get("SENTINARI_ADMIN_USERNAME")
-        or os.environ.get("SMI_ADMIN_USERNAME")
-        or str(admin_auth.get("username") or "")
-    ).strip()
+    enabled = _env_flag("SENTINARI_ADMIN_AUTH_ENABLED", bool(admin_auth.get("enabled", False)))
+    username = (os.environ.get("SENTINARI_ADMIN_USERNAME") or str(admin_auth.get("username") or "")).strip()
     password_env = str(admin_auth.get("password_env") or "SENTINARI_ADMIN_PASSWORD").strip() or "SENTINARI_ADMIN_PASSWORD"
-    configured_password = (
-        os.environ.get(password_env)
-        or os.environ.get("SENTINARI_ADMIN_PASSWORD")
-        or os.environ.get("SMI_ADMIN_PASSWORD")
-        or str(admin_auth.get("password") or "").strip()
-    )
+    configured_password = (os.environ.get(password_env) or os.environ.get("SENTINARI_ADMIN_PASSWORD") or str(admin_auth.get("password") or "")).strip()
     session_cookie_name = (
         os.environ.get("SENTINARI_ADMIN_SESSION_COOKIE")
-        or os.environ.get("SMI_ADMIN_SESSION_COOKIE")
         or str(admin_auth.get("session_cookie_name") or "sentinari_admin_session").strip()
         or "sentinari_admin_session"
     )
     ttl_hours = int(admin_auth.get("session_ttl_hours") or 12)
     ttl_hours = max(1, min(168, ttl_hours))
 
-    explicit_secret = (os.environ.get("SENTINARI_ADMIN_SESSION_SECRET") or os.environ.get("SMI_ADMIN_SESSION_SECRET") or "").strip()
+    explicit_secret = (os.environ.get("SENTINARI_ADMIN_SESSION_SECRET") or "").strip()
     secret = explicit_secret or _EPHEMERAL_SESSION_SECRET
 
     return {
@@ -201,7 +188,6 @@ def verify_architect_passkey(passkey: str, settings: dict[str, Any] | None = Non
     if not raw:
         return False
 
-    # Check configured admin password
     if settings is None:
         try:
             from .config import get_settings
@@ -210,15 +196,8 @@ def verify_architect_passkey(passkey: str, settings: dict[str, Any] | None = Non
         except Exception:
             settings = {}
     auth = get_admin_auth_settings(settings)
-    configured_pw = str(auth.get("password") or "").strip()
-    if configured_pw and hmac.compare_digest(raw, configured_pw):
-        return True
-
-    custom_pass = os.environ.get("SENTINARI_ARCHITECT_PASSKEY", "").strip()
-    if custom_pass and hmac.compare_digest(raw, custom_pass):
-        return True
-
-    return False
+    passkeys = [str(auth.get("password") or "").strip(), os.environ.get("SENTINARI_ARCHITECT_PASSKEY", "").strip()]
+    return any(passkey and hmac.compare_digest(raw, passkey) for passkey in passkeys)
 
 
 def is_architect_authorized(request: Any, settings: dict[str, Any] | None = None) -> bool:
