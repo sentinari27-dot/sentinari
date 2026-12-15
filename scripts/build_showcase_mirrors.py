@@ -248,8 +248,7 @@ def rewrite_links(html: str) -> str:
             slash = rest.find("/")
             if slash != -1:
                 path = rest[slash:]
-                if path.startswith(("/ui/", "/reports/")):
-                    mapped = map_path(path)
+                mapped = map_path(path)
         return quote + mapped + quote
 
     url_pattern = re.compile(
@@ -319,6 +318,7 @@ def build_page(template_name: str, out_name: str, route: str, inject_rail: bool,
     api_base = (
         "\n    <script>\n"
         "      window.API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8099' : '';\n"
+        "      if (!window.API_BASE) { document.addEventListener('DOMContentLoaded', function(){ document.querySelectorAll('.local-only').forEach(function(el){ el.style.display='none'; }); }); }\n"
         "    </script>\n"
     )
     if "</head>" in html and "window.API_BASE =" not in html:
