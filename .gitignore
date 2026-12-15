@@ -16,7 +16,7 @@ __pycache__/
 venv/
 
 # Models and large binaries
-Gemma/
+# Gemma/  # tracked with Git LFS
 gemma-*/
 llama/
 llama_server/
@@ -89,3 +89,4 @@ blender/
 cadquery/
 
 
+/freebuff-sites-build/
