@@ -11,7 +11,7 @@ $pidFile = Join-Path $logDir "demo_tunnel.pid"
 "" | Set-Content -Path $errLog
 
 $proc = Start-Process -FilePath "ssh" `
-  -ArgumentList "-o","StrictHostKeyChecking=no","-o","ServerAliveInterval=30","-R","80:127.0.0.1:8099","nokey@localhost.run" `
+  -ArgumentList "-o","StrictHostKeyChecking=no","-o","ServerAliveInterval=30","-R","80:127.0.0.1:8099","nokey@localhost.run","--","--inject-http-proxy-headers" `
   -PassThru `
   -RedirectStandardOutput $outLog `
   -RedirectStandardError $errLog
