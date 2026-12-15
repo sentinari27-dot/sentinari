@@ -176,9 +176,8 @@ Sentinari's oncology breakthrough is available for licensing, co-development, an
 **Formal Contact for Inquiries & Clinical Collaboration:**  
 **Dr. Pierre C. Wepener** (PhD, Industrial & Organisational Psychologist)  
 Founder & Chief Architect, Sentinari Sovereign Architecture  
-Email: `wepener.pierre@gmail.com`  
+Contact: via the Sentinari showroom  
 Platform Showroom: [https://sentinari.bitbucket.io/](https://sentinari.bitbucket.io/)  
-Live Cloud Run Production: [https://sentinari-core-250830594433.us-central1.run.app](https://sentinari-core-250830594433.us-central1.run.app)  
 Patreon Research Patronage: [https://www.patreon.com/Rodenbecker/posts/sentinari-173240973?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=postshare_creator&utm_content=join_link](https://www.patreon.com/Rodenbecker/posts/sentinari-173240973?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=postshare_creator&utm_content=join_link)
 
 ```

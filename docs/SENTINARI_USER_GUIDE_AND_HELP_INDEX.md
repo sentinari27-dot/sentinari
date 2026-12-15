@@ -230,8 +230,8 @@ Investigating multidrug chemotherapy resistance in metastatic cancer, Sentinari 
 ========================================================================================
 Author, Founder & Chief Architect : Dr. Pierre C. Wepener
 Academic Affiliation              : University of Johannesburg
-Direct Email                      : wepener.pierre@gmail.com
-Live Production Engine            : https://sentinari-core-250830594433.us-central1.run.app
+Contact                           : via the Sentinari showroom
+Platform Showroom                 : https://sentinari.bitbucket.io/
 Official PDF Guide Download       : docs/SENTINARI_USER_GUIDE_AND_HELP_INDEX.pdf
 ========================================================================================
 ```
