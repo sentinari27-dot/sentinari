@@ -609,12 +609,12 @@ def _limit_source_nums(source_nums: set[int], bibliography_size: int) -> set[int
 
 
 _PESTEL_DIMENSIONS = [
-    ("political", "Political"),
-    ("economic", "Economic"),
-    ("social", "Social"),
-    ("technological", "Technological"),
-    ("environmental", "Environmental"),
-    ("legal", "Legal"),
+    ("political", "Political Situation"),
+    ("economic", "Economic Situation"),
+    ("social", "Social Situation"),
+    ("technological", "Technological Situation"),
+    ("environmental", "Environmental Situation"),
+    ("legal", "Legal Situation"),
 ]
 _PESTEL_FIELD_LABELS = [
     ("global_implications", "Global implications"),
@@ -624,28 +624,115 @@ _PESTEL_FIELD_LABELS = [
     ("interactions", "Interactions with other PESTEL dimensions"),
 ]
 
-def _parse_pestel_structure(raw: str) -> dict[str, dict[str, str]]:
+
+def _pestel_key(text: Any) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", str(text or "").strip().lower()).strip("_")
+
+
+def _pestel_dimension_key(key: Any) -> str:
+    parts = _pestel_key(key).split("_")
+    for dim, _label in _PESTEL_DIMENSIONS:
+        if dim in parts:
+            return dim
+    return ""
+
+
+def _pestel_field_key(key: Any) -> str:
+    """Map model-chosen field names (for example interactions_with_other_pests) to one label."""
+    k = _pestel_key(key)
+    if not k:
+        return ""
+    if "global" in k and "implication" in k:
+        return "global_implications"
+    if "implication" in k and ("solution" in k or "proposed" in k or "proposal" in k):
+        return "implications_for_proposed_solution"
+    if "opportunit" in k:
+        return "opportunities"
+    if "risk" in k or "constraint" in k:
+        return "risks_constraints"
+    if "interaction" in k:
+        return "interactions"
+    return k
+
+
+def _pestel_field_label(field_key: str) -> str:
+    for key, label in _PESTEL_FIELD_LABELS:
+        if key == field_key:
+            return label
+    return field_key.replace("_", " ").strip().capitalize()
+
+
+def _pestel_ordered_field_keys(item: dict[str, str]) -> list[str]:
+    known = [key for key, _label in _PESTEL_FIELD_LABELS if key in item]
+    known_set = {key for key, _label in _PESTEL_FIELD_LABELS}
+    extras = [key for key in item if key not in known_set]
+    return known + extras
+
+
+def _parse_pestel_structure(raw: Any) -> dict[str, dict[str, str]]:
     """Parse structured PESTEL output while accepting older plain-text reports."""
-    value: Any = None
-    text = str(raw or "").strip()
-    if text:
-        try:
-            value = json.loads(text)
-        except Exception:
-            try:
-                value = ast.literal_eval(text)
-            except Exception:
-                value = None
+    value: Any = raw
     if not isinstance(value, dict):
-        return {}
+        text = str(raw or "").strip()
+        text = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", text, flags=re.MULTILINE).strip()
+        if not text:
+            return {}
+        candidates = [text]
+        start, end = text.find("{"), text.rfind("}")
+        if start != -1 and end > start:
+            candidates.append(text[start : end + 1])
+        value = None
+        for candidate in candidates:
+            for loader in (json.loads, ast.literal_eval):
+                try:
+                    value = loader(candidate)
+                except Exception:
+                    continue
+                if isinstance(value, dict):
+                    break
+            if isinstance(value, dict):
+                break
+        if not isinstance(value, dict):
+            return {}
+    if not any(_pestel_dimension_key(k) for k in value.keys()):
+        for wrapper in ("pestel_analysis", "pestel", "dimensions"):
+            inner = value.get(wrapper)
+            if isinstance(inner, str):
+                inner = _parse_pestel_structure(inner)
+            if isinstance(inner, dict) and any(_pestel_dimension_key(k) for k in inner.keys()):
+                value = inner
+                break
     parsed: dict[str, dict[str, str]] = {}
-    for key, _label in _PESTEL_DIMENSIONS:
-        item = value.get(key)
+    for raw_key, item in value.items():
+        dim = _pestel_dimension_key(raw_key)
+        if not dim:
+            continue
+        fields: dict[str, str] = {}
         if isinstance(item, dict):
-            parsed[key] = {str(k): str(v).strip() for k, v in item.items() if str(v).strip()}
-        elif isinstance(item, str) and item.strip():
-            parsed[key] = {"global_implications": item.strip()}
-    return parsed
+            for field_name, field_value in item.items():
+                canon = _pestel_field_key(field_name)
+                if not canon:
+                    continue
+                if isinstance(field_value, (list, tuple)):
+                    field_text = "\n\n".join(str(v).strip() for v in field_value if str(v).strip())
+                else:
+                    field_text = str(field_value or "").strip()
+                if not field_text:
+                    continue
+                if canon in fields:
+                    fields[canon] = f"{fields[canon]}\n\n{field_text}"
+                else:
+                    fields[canon] = field_text
+        elif isinstance(item, (list, tuple)):
+            field_text = "\n\n".join(str(v).strip() for v in item if str(v).strip())
+            if field_text:
+                fields["global_implications"] = field_text
+        elif str(item or "").strip():
+            fields["global_implications"] = str(item).strip()
+        if fields:
+            parsed[dim] = fields
+    return {key: parsed[key] for key, _label in _PESTEL_DIMENSIONS if key in parsed}
+
 
 def _pestel_html(raw: str, citation_nums: set[int]) -> str:
     structured = _parse_pestel_structure(raw)
@@ -664,8 +751,8 @@ def _pestel_html(raw: str, citation_nums: set[int]) -> str:
         item = structured.get(key)
         if not item:
             continue
-        chunks.append(f"<h4 class='subsec pestel-dimension'>{6}.{3}.{idx} {label}</h4>")
-        for field_idx, (field_key, field_label) in enumerate(_PESTEL_FIELD_LABELS, start=1):
+        chunks.append(f"<h4 class='subsec pestel-dimension'>{6}.{3}.{idx} {_html.escape(label)}</h4>")
+        for field_key in _pestel_ordered_field_keys(item):
             paragraph = item.get(field_key, "").strip()
             if not paragraph:
                 continue
@@ -674,16 +761,25 @@ def _pestel_html(raw: str, citation_nums: set[int]) -> str:
                 citation_nums,
                 "No source-cited assessment is available for this subdimension.",
             )
-            chunks.append(f"<h5 class='pestel-field'>{field_label}</h5>")
+            chunks.append(f"<h5 class='pestel-field'>{_html.escape(_pestel_field_label(field_key))}</h5>")
             for part in safe.split("\n\n"):
                 if part.strip():
                     chunks.append(f"<p class='body'>{_format_prose_with_inline_citations(part, citation_nums)}</p>")
     return "".join(chunks)
 
+
+def _pestel_pdf_wrap(text: str, width: int = 92) -> list[str]:
+    import textwrap
+    out: list[str] = []
+    for raw_line in str(text or "").split("\n"):
+        out.extend(textwrap.wrap(raw_line, width=width) or [""])
+    return out
+
+
 def _pestel_pdf_lines(raw: str, citation_nums: set[int]) -> list[str]:
     structured = _parse_pestel_structure(raw)
     if not structured:
-        return _w(_evidence_scoped_prose(
+        return _pestel_pdf_wrap(_evidence_scoped_prose(
             raw, citation_nums,
             "No relevant cited evidence is available for a defensible global PESTEL assessment.",
         ))
@@ -693,7 +789,7 @@ def _pestel_pdf_lines(raw: str, citation_nums: set[int]) -> list[str]:
         if not item:
             continue
         lines.extend([f"6.3.{idx} {label.upper()}", ""])
-        for field_key, field_label in _PESTEL_FIELD_LABELS:
+        for field_key in _pestel_ordered_field_keys(item):
             paragraph = item.get(field_key, "").strip()
             if not paragraph:
                 continue
@@ -701,7 +797,7 @@ def _pestel_pdf_lines(raw: str, citation_nums: set[int]) -> list[str]:
                 paragraph, citation_nums,
                 "No source-cited assessment is available for this subdimension.",
             )
-            lines.extend([f"{field_label}:", *_w(safe), ""])
+            lines.extend([f"{_pestel_field_label(field_key)}:", *_pestel_pdf_wrap(safe), ""])
     return lines
 
 
@@ -1291,18 +1387,23 @@ def _build_stage_data(
         supporting_nums,
         _narrative_gap_fallback("future scope", relevant_nums),
     )
-    pestel_raw = str(llm_sections.get("pestel_analysis") or "").strip()
+    raw_pestel = llm_sections.get("pestel_analysis")
+    pestel_raw = str(raw_pestel or "").strip()
     if not pestel_raw:
         pestel_raw = (
             "A source-grounded PESTEL assessment could not be generated from the current evidence. "
             "Political, economic, social, technological, environmental and legal implications remain undetermined; "
             "do not infer global impacts without relevant evidence."
         )
-    pestel = _evidence_scoped_prose(
-        pestel_raw,
-        relevant_nums,
-        "A source-grounded PESTEL assessment is not available because no relevant cited evidence was established.",
-    )
+    structured_pestel = _parse_pestel_structure(raw_pestel if raw_pestel else pestel_raw)
+    if structured_pestel:
+        pestel = json.dumps(structured_pestel, ensure_ascii=False)
+    else:
+        pestel = _evidence_scoped_prose(
+            pestel_raw,
+            relevant_nums,
+            "A source-grounded PESTEL assessment is not available because no relevant cited evidence was established.",
+        )
     intro_saved = existing_rd.get("introduction_framework") if isinstance(existing_rd.get("introduction_framework"), dict) else {}
     test_saved = existing_rd.get("testing_evaluation") if isinstance(existing_rd.get("testing_evaluation"), dict) else {}
     prob_for_sol = str(intro_saved.get("problem_statement") or llm_sections.get("problem_statement") or stmt or "")
