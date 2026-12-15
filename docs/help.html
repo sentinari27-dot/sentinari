@@ -318,10 +318,14 @@
       .print-only { display: block; }
     }
   </style>
+
+    <script>
+      window.API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8099' : '';
+    </script>
 </head>
 <body>
   <header>
-    <a href="./index.html" class="brand">
+    <a href="./start.html" class="brand">
       <span class="brand-title">SENTINARI</span>
       <span class="badge">OFFICIAL OPERATING REFERENCE</span>
     </a>
@@ -330,10 +334,10 @@
       <input type="text" id="helpSearch" placeholder="Search operational guides, equations, workspaces..." autocomplete="off">
     </div>
     <div class="nav-actions">
-      <a href="./index.html" class="btn-top"><span>🚀</span> Studio Cockpit</a>
-      <a href="./#deliverables" class="btn-top"><span>🎥</span> Video Studio</a>
-      <a href="./#deliverables" class="btn-top"><span>🎵</span> ACE-Step Music</a>
-      <a href="./#deliverables" class="btn-top"><span>🎬</span> Wan 2.1 Video</a>
+      <a href="./start.html" class="btn-top"><span>🚀</span> Studio Cockpit</a>
+      <a href="./video.html" class="btn-top"><span>🎥</span> Video Studio</a>
+      <a href="./music.html" class="btn-top"><span>🎵</span> ACE-Step Music</a>
+      <a href="./wan21.html" class="btn-top"><span>🎬</span> Wan 2.1 Video</a>
       <button type="button" class="btn-top" onclick="window.print()"><span>🖨️</span> Print / PDF</button>
     </div>
   </header>

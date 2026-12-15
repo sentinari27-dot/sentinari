@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sentinari Start</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --panel: #ffffff;
+      --line: #d8dee8;
+      --text: #151b28;
+      --muted: #667184;
+      --ink: #2d374b;
+      /* §47 pastel menu palette */
+      --pastel-rose: #f8d7dd;
+      --pastel-peach: #fde4d0;
+      --pastel-butter: #faf0c8;
+      --pastel-mint: #d6f0dd;
+      --pastel-sky: #d7e9fa;
+      --pastel-lilac: #e6def5;
+      --pastel-sand: #efe7d8;
+      --pastel-border: #c9d6e8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Segoe UI, Arial, sans-serif;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 24px; }
+    main { max-width: 1400px; margin: 0 auto; padding: 18px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    button, a.button {
+      border: 0; border-radius: 6px; background: #195bbf; color: #fff;
+      min-height: 42px; padding: 10px 14px; font: inherit; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    button.secondary, a.secondary { background: var(--ink); }
+    button:disabled { opacity: .62; cursor: wait; }
+
+    .menu {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .menu-card {
+      border: 1px solid var(--pastel-border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 150px;
+      text-decoration: none;
+      color: var(--text);
+      transition: transform .06s ease, box-shadow .06s ease;
+    }
+    .menu-card:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(21,27,40,.10); }
+    .menu-card h2 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+    .menu-card .icon { font-size: 22px; line-height: 1; }
+    .menu-card p { margin: 0; color: var(--muted); line-height: 1.45; font-size: 13.5px; }
+    .menu-card .tag {
+      margin-top: auto; font-size: 11.5px; color: #4c5a72;
+      background: rgba(255,255,255,.65); border-radius: 999px; padding: 3px 10px;
+      align-self: flex-start; border: 1px solid rgba(255,255,255,.9);
+    }
+    /* §47 pastel block assignments */
+    .b-rose   { background: var(--pastel-rose); }
+    .b-peach  { background: var(--pastel-peach); }
+    .b-butter { background: var(--pastel-butter); }
+    .b-mint   { background: var(--pastel-mint); }
+    .b-sky    { background: var(--pastel-sky); }
+    .b-lilac  { background: var(--pastel-lilac); }
+    .b-sand   { background: var(--pastel-sand); }
+
+    .status {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .pill {
+      border: 1px solid var(--line); border-radius: 8px; padding: 12px;
+      background: var(--panel); display: flex; justify-content: space-between; gap: 10px; font-size: 14px;
+    }
+    .ok { color: #15734f; font-weight: 700; }
+    .bad { color: #a33232; font-weight: 700; }
+    .warn { color: #8a5d00; font-weight: 700; }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 120px;
+    }
+    .card h2 { margin: 0; font-size: 18px; }
+    .card p { margin: 0; color: var(--muted); line-height: 1.45; font-size: 14px; }
+    .actions { margin-top: auto; display: flex; gap: 9px; flex-wrap: wrap; }
+    .command {
+      font-family: Consolas, monospace; font-size: 12px; background: #f2f4f8;
+      border: 1px solid var(--line); padding: 8px; border-radius: 6px; overflow-wrap: anywhere; margin: 7px 0;
+    }
+    .meta { color: var(--muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+    @media (max-width: 980px) {
+      .grid, .status { grid-template-columns: 1fr; }
+      main { padding: 12px; }
+      header { padding: 14px; }
+    }
+  </style>
+
+    <script>
+      window.API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8099' : '';
+    </script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Sentinari</h1>
+      <div class="meta">One browser page for every Sentinari workspace, lab, and assessment.</div>
+    </div>
+    <div class="toolbar">
+      <a href="https://www.patreon.com/Rodenbecker/posts/sentinari-173240973?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=postshare_creator&utm_content=join_link" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:8px;border:1px solid #FF424D;background:#fff1f2;color:#e11d48;font-weight:700;font-size:13px;text-decoration:none;" title="Obtain Membership Plan at Patreon">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="#FF424D"><path d="M15.386.002c-4.764 0-8.64 3.876-8.64 8.64 0 4.75 3.876 8.613 8.64 8.613 4.75 0 8.614-3.864 8.614-8.613C24 3.878 20.136.002 15.386.002m-15.386 24h4.488V.002H0z"/></svg>
+        Patreon Membership
+      </a>
+      <a href="./Constitution.pdf" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:8px;border:1px solid #b45309;background:#fffbeb;color:#92400e;font-weight:700;font-size:13px;text-decoration:none;">&#128220; Constitution</a>
+      <a href="./help.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:8px;border:1px solid #0284c7;background:#f0f9ff;color:#0369a1;font-weight:700;font-size:13px;text-decoration:none;">&#128214; Help Manual</a>
+      <a href="./index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:8px;border:1px solid #163b65;background:#f0f6ff;color:#163b65;font-weight:700;font-size:13px;text-decoration:none;">&#127760; Website Landing Page</a>
+      <button id="refresh">Refresh Status</button>
+      <button class="secondary" id="startGemma">Start Engine</button>
+    </div>
+  </header>
+  <!-- Patreon Membership Ribbon Just Below Top Menu -->
+  <div style="background:linear-gradient(90deg, #fff1f2, #ffe4e6);border-bottom:1px solid #fecdd3;padding:8px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#9f1239;">
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#FF424D;flex-shrink:0;">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="#ffffff"><path d="M15.386.002c-4.764 0-8.64 3.876-8.64 8.64 0 4.75 3.876 8.613 8.64 8.613 4.75 0 8.614-3.864 8.614-8.613C24 3.878 20.136.002 15.386.002m-15.386 24h4.488V.002H0z"/></svg>
+      </span>
+      <span><strong>Support Sentinari Research:</strong> Obtain Membership Plan at Patreon &mdash; Empower Sovereign Intelligence &amp; Constitutional Discovery.</span>
+    </div>
+    <a href="https://www.patreon.com/Rodenbecker/posts/sentinari-173240973?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=postshare_creator&utm_content=join_link" target="_blank" rel="noopener" style="background:#FF424D;color:#ffffff;font-size:12px;font-weight:700;padding:6px 14px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(255,66,77,0.35);display:inline-flex;align-items:center;gap:6px;">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="#ffffff"><path d="M15.386.002c-4.764 0-8.64 3.876-8.64 8.64 0 4.75 3.876 8.613 8.64 8.613 4.75 0 8.614-3.864 8.614-8.613C24 3.878 20.136.002 15.386.002m-15.386 24h4.488V.002H0z"/></svg>
+      Obtain Membership Plan &rarr;
+    </a>
+  </div>
+
+  <main>
+    <div class="status" id="status"></div>
+
+    <section class="menu" aria-label="Sentinari workspaces">
+      <a class="menu-card b-sky" href="./playground.html">
+        <h2><span class="icon">&#127758;</span> Scientific Curated Sources</h2>
+        <p>The Playground: curated scientific domains, dataset discovery, and ingest runs feeding the knowledge grid.</p>
+        <span class="tag">/ui/playground &middot; domains + ingestion</span>
+      </a>
+
+      <a class="menu-card b-mint" href="./chat.html">
+        <h2><span class="icon">&#128172;</span> Sentinari Task Lab</h2>
+        <p>Direct discussion with Sentinari. Tasking, drafting, and reasoning in a minimal wrap with full logging.</p>
+        <span class="tag">wired to Sentinari Chat Lab &middot; /ui/direct</span>
+      </a>
+
+      <a class="menu-card b-butter" href="./library.html">
+        <h2><span class="icon">&#128269;</span> Sentinari Search Index</h2>
+        <p>The digested library, grouped by scientific field. Every source parsed, chunked, and embedded is searchable here.</p>
+        <span class="tag">wired to search workspace + digested sources</span>
+      </a>
+
+      <a class="menu-card b-lilac" href="./qualia.html">
+        <h2><span class="icon">&#127756;</span> Pseudo Dynamics Lab</h2>
+        <p>The Qualia state model: S/A/Q vectors, stability, gamma fields, and trajectory history over every reply.</p>
+        <span class="tag">wired to Qualia Lab &middot; /ui/qualia</span>
+      </a>
+
+      <a class="menu-card b-rose" href="./victus.html">
+        <h2><span class="icon">&#128737;&#65039;</span> Victus</h2>
+        <p>The dormant challenger: state, gates, and engagement rules. Read-only console — the challenger never arms from a browser.</p>
+        <span class="tag">wired to Victus &middot; fail-closed &middot; read-only</span>
+      </a>
+
+      <a class="menu-card b-peach" href="./patterns.html">
+        <h2><span class="icon">&#128300;</span> New Pattern Discoveries</h2>
+        <p>Pattern Discovery workspace: cross-domain regularities, candidate scoring, and the discovery log.</p>
+        <span class="tag">wired to new pattern discovery workspace</span>
+      </a>
+
+      <a class="menu-card b-mint" href="./oncology.html" style="border-color:#10b981;background:linear-gradient(135deg, #0f241d 0%, #132f26 100%);">
+        <h2><span class="icon">&#x1F9EC;</span> Oncology Precision Workspace</h2>
+        <p>Hypothesis testing, high-dimensional Topological Data Analysis (TDA), and Pattern #24 chemosensitization kinetics.</p>
+        <span class="tag" style="background:#059669;color:#fff;">wired to oncology synthesis &middot; /ui/oncology</span>
+      </a>
+
+      <a class="menu-card b-sand" href="./learning.html">
+        <h2><span class="icon">&#127891;</span> Sentinari Learning</h2>
+        <p>Machine-learning progress: % Learned, exams, the assessment ladder, and (in development) the training loop.</p>
+        <span class="tag">wired to learning workspace + assessment pipeline</span>
+      </a>
+
+      <a class="menu-card b-rose" href="./video.html">
+        <h2><span class="icon">&#127916;</span> Video Studio & Walkthroughs</h2>
+        <p>Autonomous Gemma workspace tour recorder with neural voiceover, drawing tools, and animated focal zoom checkmarks.</p>
+        <span class="tag">wired to Video Studio &middot; /ui/video</span>
+      </a>
+
+      <a class="menu-card b-lilac" href="./music.html">
+        <h2><span class="icon">&#127925;</span> ACE-Step 1.5 Music Studio</h2>
+        <p>Commercial-grade open-source AI music generation, soundscape synthesis, and instant routing to Video Studio tracks.</p>
+        <span class="tag">wired to ACE-Step &middot; /ui/ace-step</span>
+      </a>
+
+      <a class="menu-card b-butter" href="./wan21.html">
+        <h2><span class="icon">&#127917;</span> Wan 2.1 T2V-14B Video</h2>
+        <p>14-Billion parameter diffusion transformer cinematic video synthesis with flow matching and camera physics.</p>
+        <span class="tag">wired to Wan 2.1 &middot; /ui/wan21</span>
+      </a>
+    </section>
+
+    <section class="card">
+      <h2>Assessment Pipeline</h2>
+      <p>Data Parsing &rarr; Training Phase 1 &rarr; HLE Assessment &rarr; Re-learning / Fine-tuning &rarr; SWE-bench Pro.
+      SWE-bench Pro unlocks only when HLE reaches 65%. Progress lives in the Learning workspace.</p>
+      <div class="actions">
+        <a class="button secondary" href="./learning.html">Open Learning &amp; Assessment</a>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:14px;">
+      <h2>Backup Launch Files</h2>
+      <p class="meta">Only if the browser page is unavailable.</p>
+      <div class="command">D:\inpirari\Sentinari\launch-sentinari.bat</div>
+      <div class="command">D:\inpirari\Sentinari\Sentinari-server\launch-all.bat</div>
+      <p class="meta" id="logs"></p>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function pill(label, value, state) {
+      return `<div class="pill"><span>${label}</span><span class="${state}">${value}</span></div>`;
+    }
+
+    async function refreshStatus() {
+      $("status").innerHTML = pill("System", "checking", "warn");
+      try {
+        const res = await fetch("/api/start/status");
+        const data = await res.json();
+        const personaInfo = data.persona || {};
+        const engine = data.engine || {};
+
+        $("status").innerHTML = [
+          pill("Active Engine", "Sentinari (Science)", "ok"),
+          pill("Active Library", (data.library && data.library.name) || "sentinari.db", "ok"),
+          pill("Isolation Guard", "Strict On (No Mismatch)", "ok"),
+          pill("Sentinari Web Host", data.web_host_reachable ? "running" : "offline", data.web_host_reachable ? "ok" : "bad"),
+          pill("Model Engine", engine.engine_state === "ready" ? "running" : engine.engine_state === "model_missing" ? "model missing" : "dark by design", engine.engine_state === "ready" ? "ok" : "warn"),
+          pill("Active Model", engine.model || "awaits engine install (rig day)", engine.model ? "ok" : "warn"),
+          pill("Base URL", engine.base_url || "", engine.base_url ? "ok" : "warn")
+        ].join("");
+        $("logs").textContent = (data.assessment_stage ? `Assessment ladder stage: ${data.assessment_stage.replaceAll("_", " ")}. ` : "") + (engine.engine_state === "ready" ? "Engine ready." : "Chat is intentionally dark until the local engine is installed on rig day — the library, search, and labs all run now.");
+      } catch (err) {
+        $("status").innerHTML = pill("Start page API", "not answering", "bad");
+      }
+    }
+
+    async function startEngine() {
+      $("startGemma").disabled = true;
+      $("startGemma").textContent = "Checking...";
+      try {
+        const res = await fetch("/api/start/engine", { method: "POST" });
+        const data = await res.json();
+        if (data.message) $("logs").textContent = data.message;
+        setTimeout(refreshStatus, 800);
+      } finally {
+        $("startGemma").disabled = false;
+        $("startGemma").textContent = "Start Engine";
+      }
+    }
+
+    $("refresh").addEventListener("click", refreshStatus);
+    $("startGemma").addEventListener("click", startEngine);
+    refreshStatus();
+  </script>
+</body>
+</html>

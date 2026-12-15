@@ -306,10 +306,56 @@
       font-size: 20px;
       cursor: pointer;
     }
+  
+    .shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: linear-gradient(180deg, #13263b 0%, #0e1c2c 100%); color: #d9e8f6; padding: 18px 16px; }
+    .sidebar .brand { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+    .sidebar .sidecopy { color: #9ab4cd; font-size: 13px; margin-bottom: 16px; }
+    .sidebar .nav { display: grid; gap: 8px; }
+    .sidebar .nav a {
+        display: block; padding: 10px 12px; border-radius: 10px; color: #d9e8f6;
+        text-decoration: none; background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.06); font-size: 14px;
+    }
+    .sidebar .nav a.active { background: rgba(29, 111, 216, 0.32); border-color: rgba(88, 152, 226, 0.55); }
+    .sidebar .nav a small { display: block; color: #9ab4cd; font-size: 12px; margin-top: 2px; }
+    @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .sidebar { padding-bottom: 10px; } }
+
   </style>
+
+    <script>
+      window.API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8099' : '';
+    </script>
 </head>
 <body>
-  <div class="workspace-wrap">
+    <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">Sentinari</div>
+      <div class="sidecopy">One workspace for every Sentinari lab.</div>
+      <nav class="nav">
+        <a href="./playground.html">Dashboard Home<small>Summary, domains, and downloads.</small></a>
+        <a href="./chat.html">Chat Lab<small>Dedicated conversation workspace.</small></a>
+        <a href="./gemma-ide.html">Gemma Lite IDE<small>Permissioned file review and patching.</small></a>
+        <a href="./qualia.html">Qualia Lab<small>Courtroom forensic deception audit.</small></a>
+        <a href="./learning.html">Learning Index<small>% Learned, exams, and calibration.</small></a>
+        <a href="./skills.html" class="active">Skills Manager<small>Candidate pipeline, paper review & chunk ingestion.</small></a>
+        <a href="./vision.html">Vision Lab &amp; TDA<small>Giving Sentinari Eyes &bull; Simplicial complexes &amp; visual topology.</small></a>
+        <a href="./patterns.html">New Patterns<small>7-D Gaussian impact matrix.</small></a>
+        <a href="./gci.html">Global Competitiveness 2026<small>IMD country dimensions and reports.</small></a>
+        <a href="./threats.html">Planetary Threat Matrix<small>Exogenous Early-Warning &bull; 14 Open APIs and TDA voids.</small></a>
+        <a href="./oncology.html">Oncology Precision<small>Hypothesis testing, TDA &amp; clinical decision-support.</small></a>
+        <a href="./video.html">Video Studio<small>Autonomous tours &amp; neural narration.</small></a>
+        <a href="./music.html">ACE-Step 1.5 Music<small>AI soundscape &amp; music generation.</small></a>
+        <a href="./wan21.html">Wan 2.1 T2V-14B<small>14B cinematic video diffusion.</small></a>
+        <a href="./library.html">Search Library<small>Datasets ingested per scientific field.</small></a>
+        <a href="./help.html">Help Manual<small>Official operating reference &amp; FAQ.</small></a>
+        <a href="./Constitution.pdf">100-Year Constitution<small>Foundational sovereign charter.</small></a>
+        <a href="./admin.html">Admin Console<small>Profile, memory, and task board.</small></a>
+        <a href="./index.html">Website Landing Page<small>Exit to Sentinari Frontpage.</small></a>      </nav>
+    </aside>
+
+    <main class="page-shell" style="min-width:0; padding: 0 18px;">
+<div class="workspace-wrap">
     <!-- Top Header Banner -->
     <div class="header-banner">
       <div>
@@ -509,64 +555,7 @@
     const byId = (id) => document.getElementById(id);
 
     // Initial load
-    
-    // Fallback mock loader for GitHub Pages static hosting
-    async function initOfflineFallback() {
-      try {
-        const testRes = await fetch("/api/skills/status");
-        if (!testRes.ok) throw new Error("Offline static mode");
-      } catch (err) {
-        // We are on static GitHub Pages! Provide rich mock data
-        byId("kpiSkillCount").textContent = "105";
-        byId("kpiChunkCount").textContent = "1,842";
-        byId("kpiLastSkill").textContent = "FLT3 Dual-Inhibition (Pattern #24)";
-        byId("fallbackStatusText").textContent = "ONLINE (SOVEREIGN)";
-        byId("queueStatusBadge").textContent = "All 105 Synced";
-        byId("queueStatusBadge").className = "badge-pill green";
-        
-        // Populate loaded vault with top ingested papers
-        const tbody = byId("loadedTableBody");
-        if (tbody) {
-          tbody.innerHTML = `
-            <tr>
-              <td style="font-weight:700; color:#fff;">Pattern #24: Oncology Chemosensitization & SREBP-2 Synergy<div style="font-size:11px; color:var(--text-muted);">Dr. Pierre C. Wepener &bull; Sentinari Epistemic Vault</div></td>
-              <td><span class="badge-pill">clinical-medicine</span></td>
-              <td><code>oncology-vault</code></td>
-              <td><b>248</b></td>
-              <td>2026-11-04</td>
-              <td><a href="./Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.pdf" class="btn btn-secondary btn-sm" target="_blank">💾 .PDF</a></td>
-            </tr>
-            <tr>
-              <td style="font-weight:700; color:#fff;">Topological Data Analysis in Precision Oncology (Vietoris-Rips)<div style="font-size:11px; color:var(--text-muted);">Betti Numbers H0/H1 &bull; Simplicial Homology</div></td>
-              <td><span class="badge-pill">mathematics-and-statistics</span></td>
-              <td><code>tda-pipeline</code></td>
-              <td><b>182</b></td>
-              <td>2026-11-04</td>
-              <td><a href="./Constitution.pdf" class="btn btn-secondary btn-sm" target="_blank">💾 .PDF</a></td>
-            </tr>
-            <tr>
-              <td style="font-weight:700; color:#fff;">Exogenous Multi-Crisis Hierarchy: 14 Open APIs Matrix<div style="font-size:11px; color:var(--text-muted);">World Bank &bull; SIPRI &bull; WHO &bull; GDACS</div></td>
-              <td><span class="badge-pill">economics-and-business</span></td>
-              <td><code>planetary-threats</code></td>
-              <td><b>315</b></td>
-              <td>2026-11-04</td>
-              <td><a href="./threats.html" class="btn btn-secondary btn-sm">🌍 View</a></td>
-            </tr>
-            <tr>
-              <td style="font-weight:700; color:#fff;">Sentinari 100-Year Sovereign Epistemic Charter<div style="font-size:11px; color:var(--text-muted);">Foundational Constitutional Framework (Dr. Pierre C. Wepener)</div></td>
-              <td><span class="badge-pill">sovereign-governance</span></td>
-              <td><code>constitution</code></td>
-              <td><b>420</b></td>
-              <td>2026-11-03</td>
-              <td><a href="./Constitution.pdf" class="btn btn-secondary btn-sm" target="_blank">💾 .PDF</a></td>
-            </tr>
-          `;
-        }
-      }
-    }
-
     window.addEventListener("DOMContentLoaded", () => {
-      initOfflineFallback();
       loadStatus();
       loadPendingCandidates();
       loadLoadedDocuments();
@@ -872,5 +861,8 @@
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
   </script>
+
+    </main>
+  </div>
 </body>
 </html>

@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning Index — Sentinari</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f7fc; color: #1d2b3a; }
+  .layout { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+  .sidebar { background: linear-gradient(180deg, #10233d, #1c3b63); color: #e8f0fb; padding: 18px 14px; }
+  .brand { font-size: 20px; font-weight: 700; letter-spacing: .4px; }
+  .sidecopy { font-size: 11px; opacity: .75; margin: 6px 0 14px; }
+  .nav a { display: block; padding: 8px 10px; border-radius: 8px; color: #d7e5f7; text-decoration: none; font-size: 13px; margin-bottom: 4px; }
+  .nav a small { display: block; opacity: .7; font-size: 10.5px; }
+  .nav a.active, .nav a:hover { background: rgba(255,255,255,.14); }
+  main { padding: 26px 30px 60px; max-width: 1080px; }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  .hint { color: #52657e; font-size: 12.5px; }
+  .card { background: #fff; border: 1px solid #dfe7f2; border-radius: 12px; padding: 18px 20px; margin-top: 16px; box-shadow: 0 1px 3px rgba(16,35,61,.06); }
+  .card h2 { margin: 0 0 8px; font-size: 16px; }
+  .progress-track { height: 14px; border-radius: 7px; background: #e3eaf5; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; border-radius: 7px; background: linear-gradient(90deg,#4dabf7,#1c7ed6); transition: width .4s ease; }
+  /* §74f: a dark engine parks the needle — striped, visibly waiting, not broken */
+  .progress-fill.parked { background: repeating-linear-gradient(45deg, #9db8d4 0 8px, #c3d5e9 8px 16px); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { border: 0; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; background: #1c7ed6; color: #fff; }
+  button.ghost { background: #eef3fa; color: #1c4d80; border: 1px solid #d5e1f0; }
+  button:disabled { opacity: .55; cursor: default; }
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; background: #e7f0fb; color: #1c4d80; font-size: 12px; }
+  textarea { width: 100%; min-height: 74px; border: 1px solid #cdd9ea; border-radius: 8px; padding: 9px; font: inherit; font-size: 13px; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .soft-panel { background: #f7fafd; border: 1px solid #e2eaf4; border-radius: 10px; padding: 12px; font-size: 12.5px; white-space: pre-wrap; }
+  .status { font-size: 12.5px; margin-top: 8px; color: #3b5b7d; min-height: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: #52657e; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid #e2eaf4; }
+  td { padding: 6px 8px; border-bottom: 1px solid #eef2f8; }
+  /* §61 visible Learning toggle switch */
+  .liSwitchWrap { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .liSwitch { width: 44px; height: 24px; background: #c3cfdd; border-radius: 999px; position: relative; transition: background .2s ease; flex: 0 0 auto; }
+  .liSwitch .liKnob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(16,35,60,.35); transition: left .2s ease; }
+  .liSwitch.on { background: #2e7d32; }
+  .liSwitch.on .liKnob { left: 23px; }
+  /* §74c ladder bar-graph layout (owner's drawing): one chart per field, six stages */
+  .ladderGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(430px, 1fr)); gap: 14px; margin-top: 12px; }
+  .ladderChart { background: #fff; border: 1px solid #dce6f2; border-radius: 10px; padding: 12px 14px 8px; }
+  .ladderTitle { text-align: center; font-weight: 800; letter-spacing: .4px; font-size: 13.5px; margin: 2px 0 10px; color: #16283c; }
+  .ladderPlot { display: grid; grid-template-columns: 16px 1fr; gap: 0 8px; }
+  .ladderYLabel { writing-mode: vertical-rl; transform: rotate(180deg); justify-self: center; align-self: center; font-size: 10.5px; color: #5b6b7d; }
+  .ladderRows { display: flex; flex-direction: column; gap: 8px; }
+  .ladderRow { position: relative; display: grid; grid-template-columns: 122px 15px 1fr 44px; align-items: center; gap: 5px; font-size: 11.5px; }
+  .ladderRow .lab { text-align: right; color: #33475e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ladderRow.isLocked .ladderVal { color: #9aa8b8; font-weight: 600; }
+  .ladderTag { width: 13px; height: 13px; border-radius: 50%; background: #dcebf9; border: 1px solid #b9d4ee; color: #103c6b; font-size: 9px; font-weight: 700; line-height: 11px; text-align: center; align-self: center; cursor: help; user-select: none; }
+  .ladderTip { position: absolute; bottom: calc(100% + 6px); right: 0; width: 280px; background: #10233d; color: #e8f0fb; border-radius: 8px; padding: 9px 11px; font-size: 11px; line-height: 1.45; opacity: 0; pointer-events: none; transition: opacity .15s ease; z-index: 30; box-shadow: 0 6px 18px rgba(16,35,61,.35); text-align: left; }
+  .ladderTip:after { content: ""; position: absolute; top: 100%; right: 18px; border: 6px solid transparent; border-top-color: #10233d; }
+  .ladderRow:hover .ladderTip, .ladderRow:focus-within .ladderTip { opacity: 1; }
+  .ladderTip .tipGate { display: inline-block; margin-top: 5px; padding: 1px 7px; border-radius: 999px; font-weight: 700; font-size: 10px; }
+  .ladderTip .tipGate.open { background: #1f6b3a; color: #d9f2e1; }
+  .ladderTip .tipGate.shut { background: #7a2e2e; color: #f6dcdc; }
+  .ladderTip .tipRule { display: block; margin-top: 3px; opacity: .92; }
+  .ladderTip .tipNote { display: block; margin-top: 4px; opacity: .82; }
+  .ladderTrack { position: relative; height: 14px; border: 1px solid #e2e9f2; border-radius: 2px; overflow: hidden;
+    background: repeating-linear-gradient(to right, #f6f9fc 0, #f6f9fc calc(20% - 1px), #dfe7f1 calc(20% - 1px), #dfe7f1 20%); }
+  .ladderFill { position: absolute; top: 0; bottom: 0; left: 0; width: 0%; border-radius: 2px 0 0 2px; transition: width .4s ease; }
+  .ladderVal { font-variant-numeric: tabular-nums; font-weight: 700; color: #1d2b3a; }
+  .ladderAxis { display: flex; justify-content: space-between; font-size: 10px; color: #7c8ba0; margin-top: 3px; }
+  .ladderXLabel { text-align: center; font-size: 10.5px; color: #5b6b7d; margin-top: 2px; }
+  .liPrio { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .3px; color: #103c6b; background: #dcebf9; border: 1px solid #b9d4ee; border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
+  /* §74j Stage-of-Preparedness sunburst (hand-rolled SVG — no cloud libs) */
+  .burstWrap { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .burstWrap svg { width: 380px; max-width: 100%; height: auto; flex: 0 0 auto; }
+  .burstLegend { display: flex; flex-direction: column; gap: 6px; font-size: 12px; min-width: 240px; flex: 1 1 240px; }
+  .burstLegend .bl { display: flex; align-items: center; gap: 8px; }
+  .burstLegend .chip { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; }
+  .burstLegend .bl strong { font-variant-numeric: tabular-nums; margin-left: auto; }
+  .burstLegend .bl.gated { opacity: .62; }
+</style>
+
+    <script>
+      window.API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8099' : '';
+    </script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">Sentinari</div>
+    <div class="sidecopy">Learning Index workspace — proof that ingested knowledge is applied.</div>
+    <nav class="nav">
+      <a href="./playground.html">Dashboard Home<small>Summary, domains, downloads.</small></a>
+      <a href="./chat.html">Chat Lab<small>Dedicated conversation workspace.</small></a>
+      <a href="./qualia.html">Qualia Lab<small>Dedicated qualia workspace.</small></a>
+      <a href="./learning.html" class="active">Learning Index<small>% Learned, exams, calibration.</small></a>
+      <a href="./vision.html" style="border-left:3px solid #00e5ff;color:#00e5ff;font-weight:700;">
+        &#x1F441;&#xFE0F; Vision Lab &amp; TDA
+        <small>Giving Sentinari Eyes &bull; Simplicial Complexes.</small>
+      </a>
+      <a href="./patterns.html">New Patterns<small>Scientific Patterns Discovery.</small></a>
+        <a href="./oncology.html" style="border-left:3px solid #10b981;color:#6ee7b7;font-weight:700;">
+          &#x1F9EC; Oncology Research
+          <small>FOR RESEARCH ONLY &bull; TDA &amp; Precision Oncology.</small>
+        </a>
+      <a href="./video.html">Video Studio<small>Workspace tours & narration.</small></a>
+      <a href="./music.html">ACE-Step 1.5 Music<small>AI soundscape & music generation.</small></a>
+      <a href="./wan21.html">Wan 2.1 T2V-14B<small>14B cinematic video diffusion.</small></a>
+      <a href="./library.html">Search Library<small>Datasets per scientific field.</small></a>
+      <a href="./help.html">Help Manual<small>Official operating reference.</small></a>
+      <a href="./Constitution.pdf" target="_blank" rel="noopener" style="color:#fbbf24;">&#128220; Constitution<small>The 100-Year Charter PDF.</small></a>
+    </nav>
+  </aside>
+  <main>
+    <h1>Sentinari Learning Index</h1>
+    <div class="hint">Tracks corpus coverage, Qualia-Lab calibration, and <strong>Humanity's Last Exam (HLE)</strong>. The legacy ½-page self-generated document question loop has been retired; <strong>HLE</strong> is the active benchmark exam.</div>
+
+    <div class="card">
+      <h2>% Learned — the learning-and-assessment path</h2>
+      <div class="progress-track"><div class="progress-fill" id="liFill"></div></div>
+      <div class="hint" id="liLabel" style="margin-top:6px;">Gathering status…</div>
+      <div id="liExaminer" style="margin-top:8px; font-size:12.5px;"></div>
+      <div class="hint" style="margin-top:10px;">Each chart is one scientific field on the ladder — hover the ⓘ tag on any row for what it means and its gate. <strong>Datasets Loaded</strong> shows each field's share of the total corpus (loaded ÷ corpus × 100, §74f). Owner's gate law (§74d): <strong>Calibration</strong> opens at 60% Formative Assessment; <strong>HLE</strong> at 55% after Calibration; <strong>Workbench</strong> at 50% HLE.</div>
+      <div id="liLadderGrid" class="ladderGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Stage of Preparedness — accumulative learning</h2>
+      <div class="hint">One full turn is the whole journey: six sectors, one per stage. The coloured arc is how far that stage has travelled overall; the outer ring shows the fields that carry it; grey is the road still ahead.</div>
+      <div class="burstWrap">
+        <svg id="burstSvg" viewBox="0 0 440 440" role="img" aria-label="Sunburst of Sentinari's stage of preparedness"></svg>
+        <div id="burstLegend" class="burstLegend"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Calibration Controls</h2>
+      <div class="hint">Toggle Qualia-Lab cross-checking calibration on or off, or run a calibration batch against the ingested library. (The ½-page self-written document exam loop is permanently stopped.)</div>
+      <div class="row" style="margin-top:12px; align-items:center;">
+        <button id="liCalBtn" class="ghost" title="Pauses/resumes Qualia-Lab cross-checking">Calibration: …</button>
+        <button id="liCalRunBtn" class="ghost" title="Run a Learning Index vs Qualia-Lab calibration batch now">Run Calibration (6)</button>
+      </div>
+      <div id="liProbeStatus" class="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>HLE Assessment Ladder (Humanity's Last Exam) <span id="apGate" class="pill" style="margin-left:8px;">…</span></h2>
+      <div class="hint">Data Parsing &rarr; Training Phase 1 &rarr; <strong>HLE Assessment</strong> &rarr; Re-learning / Fine-tuning &rarr; SWE-bench Pro. SWE-bench Pro unlocks only at HLE &ge; 65%.</div>
+      <div class="row" style="margin-top:10px;">
+        <span class="pill" id="apStage">stage: …</span>
+        <span class="pill" id="apHle">HLE: …</span>
+        <button id="apHleBtn">Run HLE sample (10)</button>
+        <button id="apHlePauseBtn" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-weight:700;">⏸️ Pause HLE &amp; Digest</button>
+        <button id="apDataBtn" class="ghost">Check datasets</button>
+      </div>
+      <div id="apStatus" class="status"></div>
+      <div id="apPauseNotice" style="display:none;background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:12px 16px;margin-top:12px;font-size:13px;color:#92400e;line-height:1.5;">
+        ⏸️ <strong>HLE Assessments &amp; Re-learning are PAUSED</strong> by Chief Architect (Dr. Pierre C. Wepener). The engine is currently in deep assimilation &amp; digestion mode without constant exam evaluation. Click <em>"Resume HLE &amp; Re-learning"</em> above when you wish to resume.
+      </div>
+      <div id="apHleResults" class="soft-panel" style="margin-top:10px;">No HLE sample has run yet this session. Click "Run HLE sample (10)" above — the questions asked, the answers, and the score appear here.</div>
+      <div id="apData" class="soft-panel" style="margin-top:10px;">Dataset status not loaded yet.</div>
+    </div>
+
+    <div class="card">
+      <h2>Learning Check — is Sentinari actually learning?</h2>
+      <div class="hint">Runs the same question with the knowledge library on and off. A grounded answer differs from the bare model and cites your datasets.</div>
+      <div style="margin-top:10px;">
+        <textarea id="learningCheckQuery" placeholder="e.g. What does the ingested literature say about X?"></textarea>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btnLearningCheck">Run Learning Check</button>
+        <span id="learningCheckStatus" class="status" style="margin:0;"></span>
+      </div>
+      <div id="learningCheckVerdict" class="soft-panel" style="margin-top:10px;">No learning check has run yet.</div>
+      <div class="split" style="margin-top:10px;">
+        <div class="soft-panel"><strong>Answer A — With Datasets</strong><div id="learningCheckWith">—</div></div>
+        <div class="soft-panel"><strong>Answer B — Bare Model</strong><div id="learningCheckWithout">—</div></div>
+      </div>
+      <div id="learningCheckDetail" class="hint" style="margin-top:6px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Dataset Scout — moved to the dashboard</h2>
+      <div class="hint">Dataset discovery now lives on <a href="./playground.html">Dashboard Home</a> as <strong>Scientific Dataset Discovery &amp; Review</strong>: it shows Sentinari's weakest fields (from the Learning Index, sharpened by the HLE assessment) and searches the outside world — priority order <strong>1) OpenAlex → 2) Medical web (Europe PMC) → 3) GitHub → 4) HuggingFace</strong> — for exactly that lacking knowledge.</div>
+    </div>
+  </main>
+</div>
+<script>
+(() => {
+  const byId = (id) => document.getElementById(id);
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let calOn = false;
+
+  const render = (d) => {
+    const pct = Number(d.percent || 0);
+    byId('liFill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+    byId('liLabel').innerHTML = `<strong>% Learned: ${pct}%</strong> — ${fmt(d.assessed)} of ${fmt(d.total)} classified documents recorded.`;
+    const eng = d.engine || {};
+    const ex = byId('liExaminer');
+    const model = eng.chat_model ? ' (' + esc(eng.chat_model) + ')' : '';
+    if (eng.available) {
+      ex.innerHTML = '<span class="pill" style="background:#e3f4e8;color:#1f6b3a;">Engine: ONLINE' + model + '</span> — ½-page self-exam loop stopped; <strong>HLE</strong> is the active assessment.';
+      byId('liFill').classList.remove('parked');
+    } else {
+      ex.innerHTML = '<span class="pill" style="background:#fbe9e7;color:#8c3b2e;">Engine: OFFLINE' + model + '</span>';
+      byId('liFill').classList.add('parked');
+    }
+    calOn = Boolean(d.calibration_enabled);
+    const calBtn = byId('liCalBtn');
+    calBtn.textContent = calOn ? 'Calibration: On' : 'Calibration: Off';
+    calBtn.style.background = calOn ? '#e3f4e8' : '';
+    calBtn.style.color = calOn ? '#1f6b3a' : '';
+    calBtn.style.borderColor = calOn ? '#a5d6a7' : '';
+  };
+
+  // ---- §74c ladder bar graphs (owner's drawing) ----
+  const STAGE_DEFS = [
+    { key: 'datasets_loaded',      label: 'Datasets Loaded',        color: '#1b5e88' },
+    { key: 'datasets_learned',     label: 'Datasets Learned',       color: '#e87e2e' },
+    { key: 'formative_assessment', label: 'Formative Assessment',   color: '#29a8e0' },
+    { key: 'calibration',          label: 'Calibration',            color: '#e39fdd' },
+    { key: 'hle',                  label: 'HLE',                    color: '#93d06b' },
+    { key: 'workbench',            label: 'Workbench = % Achieved', color: '#f2e422' },
+  ];
+  let showAllFields = false;
+  let lastLadder = null;
+
+  const renderLadder = (lad) => {
+    lastLadder = lad || lastLadder;
+    const fields = (lastLadder && lastLadder.fields) || [];
+    const visible = showAllFields ? fields : fields.slice(0, 8);
+    const charts = visible.map((f) => {
+      const rows = STAGE_DEFS.map((s) => {
+        const st = (f.stages || {})[s.key] || { percent: 0 };
+        const p = Math.max(0, Math.min(100, Number(st.percent || 0)));
+        const gate = st.gate;
+        const locked = Boolean(gate && gate.open === false);
+        let tip = `<strong>${esc(s.label)}</strong> — ${esc(st.meaning || '')}`;
+        if (gate) {
+          tip += `<br><span class="tipGate ${gate.open ? 'open' : 'shut'}">GATE ${Number(gate.threshold).toFixed(0)}% · ${esc(gate.requires_display)} now ${Number(gate.current).toFixed(1)}% → ${gate.open ? 'OPEN' : 'LOCKED'}</span>`;
+          tip += `<br><span class="tipRule">${esc(gate.rule)}</span>`;
+        }
+        if (st.note) tip += `<span class="tipNote">${esc(st.note)}</span>`;
+        return `<div class="ladderRow${locked ? ' isLocked' : ''}" tabindex="0">` +
+          `<span class="lab" title="${esc(s.label)}">${esc(s.label)}</span>` +
+          `<span class="ladderTag" tabindex="0">i</span>` +
+          `<span class="ladderTrack"><span class="ladderFill" style="width:${p}%;background:${s.color};"></span></span>` +
+          `<span class="ladderVal">${p.toFixed(0)}%</span>` +
+          `<span class="ladderTip">${tip}</span></div>`;
+      }).join('');
+      const badge = f.badge ? `<span class="liPrio" title="Priority ${esc(f.badge)} — examination order on the owner's ladder">${esc(f.badge)}</span>` : '';
+      return `<div class="ladderChart">` +
+        `<div class="ladderTitle">${esc(f.display)} ${badge}</div>` +
+        `<div class="ladderPlot"><span class="ladderYLabel">Learning and assessment path</span>` +
+        `<div><div class="ladderRows">${rows}</div>` +
+        `<div class="ladderAxis"><span>0%</span><span>20%</span><span>40%</span><span>60%</span><span>80%</span><span>100%</span></div>` +
+        `<div class="ladderXLabel">% Achieved/Completed</div></div></div></div>`;
+    }).join('');
+    const toggle = fields.length > 8
+      ? `<div style="grid-column:1/-1;text-align:center;"><button class="ghost" id="liLadderToggle">${showAllFields ? 'Show priority fields only' : 'Show all ' + fields.length + ' fields'}</button></div>`
+      : '';
+    byId('liLadderGrid').innerHTML = charts + toggle;
+    const tog = byId('liLadderToggle');
+    if (tog) tog.addEventListener('click', () => { showAllFields = !showAllFields; renderLadder(lastLadder); });
+  };
+
+  // ---- §74j Stage-of-Preparedness sunburst (hand-rolled SVG — no cloud libs) ----
+  const BURST_STAGES = [
+    { key: 'loaded',      pctKey: 'loaded_percent',      stageKey: 'datasets_loaded',      label: 'Datasets Loaded',        short: 'Loaded',      color: '#1b5e88' },
+    { key: 'learned',     pctKey: 'learned_percent',     stageKey: 'datasets_learned',     label: 'Datasets Learned',       short: 'Learned',     color: '#e87e2e' },
+    { key: 'formative',   pctKey: 'formative_percent',   stageKey: 'formative_assessment', label: 'Formative Assessment',   short: 'Formative',   color: '#29a8e0' },
+    { key: 'calibration', pctKey: 'calibration_percent', stageKey: 'calibration',          label: 'Calibration',            short: 'Calibration', color: '#e39fdd' },
+    { key: 'hle',         pctKey: 'hle_percent',         stageKey: 'hle',                  label: 'HLE',                    short: 'HLE',         color: '#93d06b' },
+    { key: 'workbench',   pctKey: 'workbench_percent',   stageKey: 'workbench',            label: 'Workbench = % Achieved', short: 'Workbench',   color: '#f2e422' },
+  ];
+  const polarPoint = (cx, cy, r, deg) => {
+    const rad = (deg - 90) * Math.PI / 180;
+    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+  };
+  const ringArc = (cx, cy, r0, r1, a0, a1) => {
+    const large = (a1 - a0) > 180 ? 1 : 0;
+    const [x0, y0] = polarPoint(cx, cy, r1, a0);
+    const [x1, y1] = polarPoint(cx, cy, r1, a1);
+    const [x2, y2] = polarPoint(cx, cy, r0, a1);
+    const [x3, y3] = polarPoint(cx, cy, r0, a0);
+    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r1} ${r1} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} L ${x2.toFixed(2)} ${y2.toFixed(2)} A ${r0} ${r0} 0 ${large} 0 ${x3.toFixed(2)} ${y3.toFixed(2)} Z`;
+  };
+
+  const renderBurst = (lad) => {
+    const svg = byId('burstSvg');
+    if (!svg) return;
+    const overall = (lad && lad.overall) || {};
+    const fields = (lad && lad.fields) || [];
+    const C = 220, R0 = 92, R1 = 150, R2 = 208, SECTOR = 60;
+    const parts = [];
+    parts.push(`<path d="${ringArc(C, C, R0, R2, 0, 359.999)}" fill="#eef3f9"/>`);
+    BURST_STAGES.forEach((s, idx) => {
+      const pct = Math.max(0, Math.min(100, Number(overall[s.pctKey] || 0)));
+      const start = idx * SECTOR + 3, span = SECTOR - 6;
+      const fillSpan = span * (pct / 100);
+      const stageKey = s.stageKey;
+      const kids = fields
+        .map((f) => ({ name: f.display, fp: Number(((f.stages || {})[stageKey] || {}).percent || 0), v: Number(((f.stages || {})[stageKey] || {}).value || 0) }))
+        .filter((k) => k.v > 0)
+        .sort((a, b) => b.v - a.v);
+      const top = kids.slice(0, 6);
+      const restVal = kids.slice(6).reduce((acc, k) => acc + k.v, 0);
+      const totalV = top.reduce((acc, k) => acc + k.v, 0) + restVal;
+      if (fillSpan > 0.4) {
+        let ca = start;
+        if (totalV > 0) {
+          top.forEach((k) => {
+            const sk = fillSpan * (k.v / totalV);
+            parts.push(`<path d="${ringArc(C, C, R1 + 4, R2, ca, ca + sk)}" fill="${s.color}" fill-opacity="0.5"><title>${esc(s.label)} — ${esc(k.name)}: ${k.fp.toFixed(1)}%</title></path>`);
+            ca += sk;
+          });
+          if (restVal > 0) {
+            const sk = fillSpan * (restVal / totalV);
+            parts.push(`<path d="${ringArc(C, C, R1 + 4, R2, ca, ca + sk)}" fill="${s.color}" fill-opacity="0.25"><title>${esc(s.label)} — other fields combined</title></path>`);
+            ca += sk;
+          }
+        } else {
+          parts.push(`<path d="${ringArc(C, C, R1 + 4, R2, start, start + fillSpan)}" fill="${s.color}" fill-opacity="0.85"><title>${esc(s.label)}: ${pct.toFixed(1)}%</title></path>`);
+        }
+        parts.push(`<path d="${ringArc(C, C, R0, R1, start, start + fillSpan)}" fill="${s.color}"><title>${esc(s.label)}: ${pct.toFixed(1)}% overall</title></path>`);
+      } else {
+        parts.push(`<path d="${ringArc(C, C, R0, R2, start, start + 1.1)}" fill="#c9d4e2"><title>${esc(s.label)}: 0% — gated (§74d)</title></path>`);
+      }
+      const mid = idx * SECTOR + SECTOR / 2;
+      const [tx, ty] = polarPoint(C, C, (R1 + R2) / 2 + 2, mid);
+      parts.push(`<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="9.5" font-weight="700" fill="#40546b" transform="rotate(${(mid - 90).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})">${esc(s.short)}</text>`);
+    });
+    parts.push(`<circle cx="${C}" cy="${C}" r="${R0 - 5}" fill="#ffffff"/>`);
+    parts.push(`<text x="${C}" y="${C - 18}" text-anchor="middle" font-size="10" fill="#5b6b7d" letter-spacing="1.2">STAGE OF</text>`);
+    parts.push(`<text x="${C}" y="${C - 5}" text-anchor="middle" font-size="10" fill="#5b6b7d" letter-spacing="1.2">PREPAREDNESS</text>`);
+    parts.push(`<text x="${C}" y="${C + 30}" text-anchor="middle" font-size="31" font-weight="800" fill="#16283c">${Number(overall.learned_percent || 0).toFixed(1)}%</text>`);
+    parts.push(`<text x="${C}" y="${C + 50}" text-anchor="middle" font-size="10" fill="#7c8ba0">learned — ${fmt(overall.assessed_total || 0)} of ${fmt(overall.classified_total || 0)} docs</text>`);
+    svg.innerHTML = parts.join('');
+    byId('burstLegend').innerHTML = BURST_STAGES.map((s) => {
+      const pct = Number(overall[s.pctKey] || 0);
+      const gated = pct === 0;
+      return `<div class="bl${gated ? ' gated' : ''}"><span class="chip" style="background:${gated ? '#c9d4e2' : s.color};"></span><span>${esc(s.label)}</span><strong>${pct.toFixed(1)}%${gated ? ' · gated' : ''}</strong></div>`;
+    }).join('');
+  };
+
+  const poll = async () => {
+    try {
+      const [res, lres] = await Promise.all([fetch('/api/learning/status'), fetch('/api/learning/ladder')]);
+      const d = await res.json();
+      if (res.ok && d.ok !== false) render(d);
+      if (lres.ok) {
+        const l = await lres.json();
+        if (l.ok !== false) { renderLadder(l); renderBurst(l); }
+      }
+    } catch (_) {}
+  };
+
+  byId('liCalBtn').addEventListener('click', async () => {
+    const btn = byId('liCalBtn');
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/learning/calibration-toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: !calOn }) });
+      const d = await res.json();
+      if (!res.ok || d.ok === false) throw new Error(d.detail || 'Toggle failed.');
+      calOn = !calOn;
+      btn.textContent = calOn ? 'Calibration: On' : 'Calibration: Off';
+      btn.style.background = calOn ? '#e3f4e8' : '';
+      btn.style.color = calOn ? '#1f6b3a' : '';
+      btn.style.borderColor = calOn ? '#a5d6a7' : '';
+      byId('liProbeStatus').textContent = calOn ? 'Calibration enabled — Qualia-Lab cross-checking is now active.' : 'Calibration paused.';
+      poll();
+    } catch (e) { byId('liProbeStatus').textContent = 'Calibration toggle failed: ' + (e.message || e); }
+    btn.disabled = false;
+  });
+
+  byId('liCalRunBtn')?.addEventListener('click', async () => {
+    const btn = byId('liCalRunBtn');
+    const st = byId('liProbeStatus');
+    btn.disabled = true;
+    try {
+      if (!calOn) {
+        await fetch('/api/learning/calibration-toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: true }) });
+        calOn = true;
+      }
+      st.textContent = 'Starting Learning Index vs Qualia-Lab calibration (6 samples)…';
+      const res = await fetch('/api/learning/calibrate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ samples: 6 }) });
+      const d = await res.json();
+      if (!res.ok || d.ok === false) throw new Error(d.detail || 'Calibration failed to start.');
+      for (let i = 0; i < 60; i++) {
+        await new Promise((r) => setTimeout(r, 2500));
+        const sr = await fetch('/api/learning/calibrate/status');
+        const sd = await sr.json();
+        if (sd.state === 'done' || sd.state === 'error' || sd.state === 'interrupted') {
+          const rep = sd.report || {};
+          if (rep.ok) {
+            const pct = rep.agreement_rate != null ? Math.round(100 * rep.agreement_rate) + '%' : '?';
+            st.innerHTML = `Calibration complete: <strong>${rep.verdict_agreement || 0}/${rep.samples_graded || 0} agreed (${pct})</strong> · recommendation: <strong>${esc((rep.calibration || {}).recommendation || 'keep current')}</strong>`;
+          } else {
+            st.textContent = 'Calibration error: ' + (rep.error || sd.state);
+          }
+          break;
+        }
+        st.textContent = 'Calibrating against Qualia Lab… (' + sd.state + ')';
+      }
+      poll();
+    } catch (e) { st.textContent = 'Calibration failed: ' + (e.message || e); }
+    btn.disabled = false;
+  });
+
+  byId('btnLearningCheck').addEventListener('click', async () => {
+    const q = String(byId('learningCheckQuery').value || '').trim();
+    const st = byId('learningCheckStatus');
+    if (!q) { st.textContent = 'Enter a question first.'; return; }
+    st.textContent = 'Running A/B check (asks the model twice)…';
+    try {
+      const res = await fetch('/api/playground/learning-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q, top_k: 6 }) });
+      const d = await res.json();
+      if (!res.ok || d.ok === false) throw new Error(d.detail || d.error || 'Learning check failed.');
+      byId('learningCheckWith').textContent = d.with_library_answer || '(empty)';
+      byId('learningCheckWithout').textContent = d.without_library_answer || '(empty)';
+      byId('learningCheckVerdict').textContent = d.learning_detected
+        ? 'LEARNING DETECTED — the dataset-grounded answer differs from the bare model and cites your sources.'
+        : 'NO CLEAR LEARNING SIGNAL — answers look alike or no indexed evidence matched.';
+      st.textContent = `Check complete. A: ${fmt(d.with_library_chars)} chars, B: ${fmt(d.without_library_chars)} chars.`;
+      byId('learningCheckDetail').textContent = `Citations (A): ${(d.citations || []).join(', ') || 'none'} | Chunks used: ${fmt(d.retrieved_chunks)}`;
+    } catch (e) { st.textContent = 'Failed: ' + (e.message || e); }
+  });
+
+  // ---- Assessment ladder (§47) ----
+  const loadAssessment = async () => {
+    try {
+      const res = await fetch('/api/assessment/status');
+      const d = await res.json();
+      byId('apStage').textContent = 'stage: ' + String(d.stage || '?').replace(/_/g, ' ');
+      const scorePct = (d.hle_score === null || d.hle_score === undefined) ? 'not run' : (100 * d.hle_score).toFixed(1) + '%';
+      byId('apHle').textContent = 'HLE: ' + scorePct + (d.hle_qualified ? ' · QUALIFIED' : ' · gate closed (65% to open)');
+      byId('apGate').textContent = d.swe_pro_gate && d.swe_pro_gate.open ? 'SWE-bench Pro: OPEN' : 'SWE-bench Pro: LOCKED';
+      const isPaused = Boolean(d.hle_paused);
+      const pauseBtn = byId('apHlePauseBtn');
+      const pauseNotice = byId('apPauseNotice');
+      if (pauseBtn) {
+        if (isPaused) {
+          pauseBtn.innerHTML = '▶️ Resume HLE &amp; Re-learning';
+          pauseBtn.style.background = '#d1fae5';
+          pauseBtn.style.color = '#065f46';
+          pauseBtn.style.borderColor = '#a7f3d0';
+          if (pauseNotice) pauseNotice.style.display = 'block';
+        } else {
+          pauseBtn.innerHTML = '⏸️ Pause HLE &amp; Digest';
+          pauseBtn.style.background = '#fef3c7';
+          pauseBtn.style.color = '#92400e';
+          pauseBtn.style.borderColor = '#fde68a';
+          if (pauseNotice) pauseNotice.style.display = 'none';
+        }
+      }
+    } catch (_) {
+      byId('apStage').textContent = 'stage: unavailable';
+    }
+  };
+
+  byId('apHlePauseBtn').addEventListener('click', async () => {
+    const st = byId('apStatus');
+    const isPaused = byId('apHlePauseBtn').textContent.includes('Resume');
+    const act = isPaused ? 'resume_hle' : 'pause_hle';
+    st.textContent = (isPaused ? 'Resuming' : 'Pausing') + ' HLE assessment…';
+    try {
+      const res = await fetch('/api/assessment/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: act }) });
+      const d = await res.json();
+      st.textContent = isPaused ? 'HLE assessments resumed.' : 'HLE assessments paused for subject matter digestion.';
+      loadAssessment();
+      poll();
+    } catch (e) { st.textContent = 'Toggle failed: ' + (e.message || e); }
+  });
+
+  byId('apHleBtn').addEventListener('click', async () => {
+    const st = byId('apStatus');
+    st.textContent = 'Running HLE sample (10 questions)…';
+    try {
+      const res = await fetch('/api/assessment/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'run_hle_sample', sample_size: 10 }) });
+      const d = await res.json();
+      if (!res.ok || d.ok === false) throw new Error(d.detail || d.reason || 'HLE sample failed.');
+      st.textContent = `HLE sample graded: ${d.sample.correct}/${d.sample.graded} correct.`;
+      renderHleResults(d);
+    } catch (e) { st.textContent = 'HLE sample failed: ' + (e.message || e); }
+    loadAssessment();
+    poll();
+  });
+
+  byId('apDataBtn').addEventListener('click', async () => {
+    const el = byId('apData');
+    el.textContent = 'Checking dataset caches…';
+    try {
+      const res = await fetch('/api/assessment/datasets');
+      const d = await res.json();
+      el.textContent = JSON.stringify(d, null, 2);
+    } catch (e) { el.textContent = 'Dataset check failed: ' + (e.message || e); }
+  });
+
+  // ---- §81: HLE sample results — the exam sheet, shown directly below the run ----
+  const renderHleResults = (d) => {
+    const el = byId('apHleResults');
+    if (!el) return;
+    const s = d.sample || {};
+    const items = Array.isArray(d.hle_detail) ? d.hle_detail : [];
+    const n = Number(s.graded || 0);
+    const c = Number(s.correct || 0);
+    if (!n) {
+      el.innerHTML = '<span class="hint">The run completed but graded 0 questions — nothing to show.</span>';
+      return;
+    }
+    const pct = (100 * c / n).toFixed(1);
+    const rows = items.map((it, k) => {
+      const ok = it && (it.correct === true || it.correct === 'true');
+      const badge = ok ? '<span class="pill" style="background:#e3f4e8;color:#1f6b3a;">CORRECT</span>'
+                       : '<span class="pill" style="background:#f9e3e3;color:#8f1f1f;">WRONG</span>';
+      const meta = [];
+      if (it && it.category) meta.push(esc(it.category));
+      if (it && it.match) meta.push('match: ' + esc(it.match));
+      if (it && typeof it.sources_used === 'number') meta.push('library sources: ' + it.sources_used);
+      if (it && typeof it.overlap === 'number' && it.overlap < 1) meta.push('overlap: ' + Math.round(100 * it.overlap) + '%');
+      if (it && it.error !== undefined) meta.push('engine error: ' + esc(it.error));
+      return '<tr>'
+        + '<td><strong>' + (k + 1) + '</strong></td>'
+        + '<td style="max-width:420px;">' + esc(it && it.question ? it.question : '(question withheld)') + '</td>'
+        + '<td style="max-width:160px;"><strong>' + esc(it && it.expected ? it.expected : '—') + '</strong></td>'
+        + '<td style="max-width:260px;">' + esc(it && it.produced ? it.produced : '—') + '</td>'
+        + '<td>' + badge + (meta.length ? '<div class="hint" style="margin-top:4px;">' + meta.join(' · ') + '</div>' : '') + '</td>'
+        + '</tr>';
+    }).join('');
+    el.innerHTML = '<div class="row" style="align-items:center; justify-content:space-between; margin-bottom:6px;">'
+      + '<strong>HLE exam results — ' + c + '/' + n + ' correct · ' + pct + '%</strong>'
+      + (d.updated_at ? '<span class="hint">graded at ' + esc(d.updated_at).replace('T', ' ').replace('Z', ' UTC') + '</span>' : '')
+      + '</div>'
+      + '<table style="margin-top:6px;">'
+      + '<thead><tr><th style="width:34px;">#</th><th>Question asked</th><th>Expected answer</th><th>Engine reply</th><th style="width:110px;">Verdict</th></tr></thead>'
+      + '<tbody>' + rows + '</tbody>'
+      + '</table>';
+  };
+
+  loadAssessment();
+  poll();
+  window.setInterval(poll, 20000);
+  window.setInterval(loadAssessment, 30000);
+
+  // §81: on first load (and every 30 s after) restore the last graded HLE exam from the persisted state.
+  const restoreHleResults = async () => {
+    try {
+      const res = await fetch('/api/assessment/status');
+      const d = await res.json();
+      if (Array.isArray(d.hle_detail) && d.hle_detail.length) renderHleResults({ sample: { graded: d.hle_total || d.hle_detail.length, correct: d.hle_detail.filter((x) => x && x.correct === true).length }, hle_detail: d.hle_detail, updated_at: d.hle_detail_at || d.updated_at });
+    } catch (_) { /* honest: nothing to restore, the placeholder stays */ }
+  };
+  restoreHleResults();
+  window.setInterval(restoreHleResults, 30000);
+})();
+</script>
+</body>
+</html>

@@ -1322,6 +1322,10 @@
       [style*="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr)"] { grid-template-columns: 1fr !important; }
     }
 </style>
+
+    <script>
+      window.API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8099' : '';
+    </script>
 </head>
 <body>
   <div class="glow-orb-1"></div>
@@ -1329,32 +1333,27 @@
 
   <header>
     <div class="nav-container">
-      <a href="#" class="brand">
+      <a href="./index.html" class="brand">
         <span>SENTINARI</span>
         <span class="brand-badge">CLOUD PRO</span>
       </a>
       <div class="nav-links">
         <a href="https://sentinari.bitbucket.io/" target="_blank" rel="noopener" style="color:#38bdf8;font-weight:700;">&#x1F310; Showroom</a>
-        <a href="./Constitution.pdf" target="_blank" rel="noopener" target="_blank" rel="noopener" style="color:#fbbf24;font-weight:700;">&#x1F4DC; Constitution</a>
-        <a href="./Sentinari_Brochure.pdf" target="_blank" rel="noopener" style="color:#38bdf8;font-weight:700;">&#x1F4D8; Master Brochure (PDF)</a>
+        <a href="./Constitution.pdf" target="_blank" rel="noopener" style="color:#fbbf24;font-weight:700;">&#x1F4DC; Constitution</a>
         <a href="#deliverables">Deliverables</a>
         <a href="#architecture">Architecture</a>
-        <a href="#deliverables">&#x2728; Pattern Discovery (<span id="navPatternsCount">1,735</span>)</a>
-        <a href="#studio-start">&#x1F680; Studio Start</a>
-        <a href="./playground.html">&#x1F9EA; Playground &amp; Dataset Upload</a>
-        <a href="./chat.html">&#x1F4AC; Chat Lab</a>
-        <a href="./qualia.html" style="color:#a5b4fc;font-weight:700;">&#x2696;&#xFE0F; Qualia Lab</a>
-        <a href="./library.html" style="color:#38bdf8;font-weight:700;">&#x1F4DA; Library</a>
-        <a href="javascript:void(0)" onclick="openPresentationModal('topology')" style="color:#818cf8;font-weight:700;">&#x1F4D0; TDA Video</a>
-        <a href="#oncology-workspace" style="color:#6ee7b7;font-weight:700;">&#x1F9EC; Oncology Workspace <span class="onco-nav-tag" title="135 Oncology Breakthroughs &bull; 9 Breast Cancer Discoveries" data-tooltip="Oncology &amp; Breast Cancer Portfolio: 135 verified Oncology Breakthroughs and 9 dedicated Breast Cancer Discoveries cataloged (including Rosmarinic Acid + Doxorubicin TNBC chemosensitization CI=0.380, BCAT1 metabolic reprogramming, and DTI Fractional Anisotropy predictive biomarkers) backed by 256 oncology papers." onclick="showOncoTooltip(event, this, 'Oncology &amp; Breast Cancer Discoveries')">135 Breakthroughs &bull; 9 Breast Cancer <span class="info-pill" style="margin-left:2px;">?</span></span></a>
-        <a href="./threats.html" target="_blank" rel="noopener" style="color:#f87171;font-weight:700;">&#x1F30D; Planetary Threats</a>
-        <a href="./gci.html" target="_blank" rel="noopener" style="color:#38bdf8;font-weight:700;">&#x1F4CA; Competitiveness</a>
-        <a href="./help.html" target="_blank" rel="noopener" style="color:#a5b4fc;font-weight:600;">&#x1F4D6; Help Manual</a>
+        <a href="./patterns.html">New Patterns (<span id="navPatternsCount">1,735</span>)</a>
+        <a href="./gci.html" style="color:#7dd3fc;font-weight:700;">Global Competitiveness 2026</a>
+        <a href="javascript:void(0)" onclick="openPresentationModal('topology')" style="color:#00e5ff;font-weight:700;">&#x1F441;&#xFE0F; TDA &amp; Eyes Video</a>
+<a href="./vision.html" style="color:#38bdf8;font-weight:700;">&#x1F52C; Vision Lab</a>
+        <a href="./oncology.html" style="color:#6ee7b7;font-weight:700;">&#x1F9EC; Oncology Workspace <span class="onco-nav-tag" title="135 Oncology Breakthroughs &bull; 9 Breast Cancer Discoveries" data-tooltip="Oncology &amp; Breast Cancer Portfolio: 135 verified Oncology Breakthroughs and 9 dedicated Breast Cancer Discoveries cataloged (including Rosmarinic Acid + Doxorubicin TNBC chemosensitization CI=0.380, BCAT1 metabolic reprogramming, and DTI Fractional Anisotropy predictive biomarkers) backed by 256 oncology papers." onclick="showOncoTooltip(event, this, 'Oncology &amp; Breast Cancer Discoveries')">135 Breakthroughs &bull; 9 Breast Cancer <span class="info-pill" style="margin-left:2px;">?</span></span></a>
+        <a href="./threats.html" style="color:#f87171;font-weight:700;">&#x1F30D; Planetary Threats</a>
+        <a href="./help.html" style="color:#a5b4fc;font-weight:600;">&#x1F4D6; Help Manual</a>
                 <a href="https://www.patreon.com/Rodenbecker/posts/sentinari-173240973?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=postshare_creator&utm_content=join_link" target="_blank" rel="noopener" class="nav-patreon-link" title="Obtain Membership Plan at Patreon">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="#FF424D" style="display:inline-block;vertical-align:middle;"><path d="M15.386.002c-4.764 0-8.64 3.876-8.64 8.64 0 4.75 3.876 8.613 8.64 8.613 4.75 0 8.614-3.864 8.614-8.613C24 3.878 20.136.002 15.386.002m-15.386 24h4.488V.002H0z"/></svg>
           <span>Patreon</span>
         </a>
-        <a href="./oncology.html" target="_blank" rel="noopener" class="btn-launch">Launch Studio &rarr;</a>
+        <a href="./start.html" class="btn-launch">Launch Studio &rarr;</a>
       </div>
     </div>
     <!-- Patreon Membership Ribbon Just Below Top Menu -->
@@ -1377,15 +1376,15 @@
       <div class="nav-sub-container">
         <div class="nav-sub-group">
           <span class="nav-sub-badge" style="background:rgba(192,132,252,0.18);color:#d8b4fe;border-color:rgba(192,132,252,0.4);">Creative Studios</span>
-          <a href="./music.html" target="_blank" rel="noopener" class="nav-sub-link">
+          <a href="./music.html" class="nav-sub-link">
             <span>🎵</span> <strong>ACE-Step 1.5 Music</strong>
           </a>
           <span class="nav-sub-divider">&bull;</span>
-          <a href="./wan21.html" target="_blank" rel="noopener" class="nav-sub-link">
+          <a href="./wan21.html" class="nav-sub-link">
             <span>🎬</span> <strong>Wan 2.1 T2V-14B</strong>
           </a>
           <span class="nav-sub-divider">&bull;</span>
-          <a href="./video.html" target="_blank" rel="noopener" class="nav-sub-link">
+          <a href="./video.html" class="nav-sub-link">
             <span>🎥</span> <strong>Video Studio</strong>
           </a>
           <span class="nav-sub-divider">&bull;</span>
@@ -1399,11 +1398,11 @@
             <span>📘</span> <strong>Master Brochure (PDF)</strong>
           </a>
           <span class="nav-sub-divider">&bull;</span>
-          <a href="./Whitepaper.pdf" target="_blank" rel="noopener" class="nav-sub-link" onclick="if(window.previewReport){previewReport('/reports/whitepaper','Sentinari Technical Whitepaper');return false;}">
+          <a href="./Whitepaper.pdf" target="_blank" rel="noopener" class="nav-sub-link" onclick="if(window.previewReport){previewReport('./Whitepaper.pdf','Sentinari Technical Whitepaper');return false;}">
             <span>&#x1F4C4;</span> <strong>Sentinari Whitepaper</strong>
           </a>
           <span class="nav-sub-divider">&bull;</span>
-          <a href="./The_Sentinari_4_Hour_adversarial_RD_challenge.pdf" target="_blank" rel="noopener" class="nav-sub-link" onclick="if(window.previewReport){previewReport('/reports/the-sentinari-4-hour-adversarial-rd-challenge','The Sentinari 4-Hour Adversarial R&amp;D Challenge');return false;}">
+          <a href="./The_Sentinari_4_Hour_adversarial_RD_challenge.pdf" target="_blank" rel="noopener" class="nav-sub-link" onclick="if(window.previewReport){previewReport('./The_Sentinari_4_Hour_adversarial_RD_challenge.pdf','The Sentinari 4-Hour Adversarial R&amp;D Challenge');return false;}">
             <span>&#x26A1;</span> <strong>4-Hour Challenge</strong>
           </a>
         </div>
@@ -1414,7 +1413,7 @@
   <main>
     <div class="container">
       <!-- Hero -->
-      <section class="hero" id="studio-start">
+      <section class="hero">
         <div class="pill">
           <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981;"></span>
           Autonomous Cognitive Architecture &bull; Google Cloud Run Production
@@ -1440,8 +1439,8 @@
             <span>&#x1F4D0;</span>
             <span>Watch TDA Video (60 MB)</span>
           </button>
-          <a href="./oncology.html" target="_blank" rel="noopener" class="btn-primary">Open Research Console</a>
-          <a href="./#deliverables" target="_blank" rel="noopener" class="btn-secondary">New Pattern Discoveries (<span id="ctaPatternsCount">1,735</span>)</a>
+          <a href="./research-chat.html" class="btn-primary">Open Research Console</a>
+          <a href="./patterns.html" class="btn-secondary">New Pattern Discoveries (<span id="ctaPatternsCount">1,735</span>)</a>
           <a href="#global-reports" class="btn-secondary">&#x1F9EC; Oncology Breakthroughs (135) &bull; Breast Cancer (9)</a>
         </div>
 
@@ -1511,10 +1510,11 @@
           </a>
 
           <!-- BOX 3: MUST READ: POSSIBLE CANCER BREAKTHROUGH INDICATORS -->
-          <a href="./oncology.html"
+          <a href="./Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.pdf" target="_blank" rel="noopener"
+             onclick="if(window.openPortalPdfPreview){event.preventDefault();openPortalPdfPreview('./Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.pdf','Sentinari Cancer Breakthrough Pattern 24 Dossier');}"
              class="hero-strip-card cancer-card"
              style="background:rgba(6, 78, 59, 0.28);border:1px solid rgba(16, 185, 129, 0.45);border-radius:14px;padding:16px 20px;display:flex;align-items:center;gap:14px;text-decoration:none;backdrop-filter:blur(12px);box-shadow:0 4px 18px rgba(16,185,129,0.15);transition:all 0.25s ease;"
-             title="Launch Interactive Oncology & TDA Workspace & Pattern 24 Dossier">
+             title="Must read: Possible Cancer Breakthrough Indicators">
             <div style="width:42px;height:42px;border-radius:10px;background:rgba(16,185,129,0.2);border:1px solid rgba(16,185,129,0.4);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">
               🎗️
             </div>
@@ -1536,7 +1536,7 @@
 
       <!-- Live Telemetry Matrix -->
       <section class="telemetry-grid">
-        <a href="./#deliverables" target="_blank" rel="noopener" class="stat-card" style="text-decoration:none;border-color:rgba(99, 102, 241, 0.45);">
+        <a href="./patterns.html" class="stat-card" style="text-decoration:none;border-color:rgba(99, 102, 241, 0.45);">
           <div class="stat-label">
             <span class="stat-dot" style="background:#818cf8;box-shadow:0 0 8px #818cf8;"></span> New Pattern Discoveries
           </div>
@@ -1578,33 +1578,7 @@
         </div>
       </section>
 
-      <!-- Pattern 257 hardware engineering showcase -->
-      <section id="hardware-engineering" style="margin-bottom: 72px;">
-        <div class="section-header">
-          <h2>Pattern 257 Hardware Engineering Studio</h2>
-          <p>New sovereign engineering pipeline for hardware stage gates, CadQuery parametric design, Blender visualization, and blueprint-backed device development.</p>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;text-align:left;">
-          <a href="./pattern-257-engineering-design-specification.md" style="display:block;padding:18px;border:1px solid rgba(6,182,212,0.38);border-radius:12px;background:rgba(6,182,212,0.08);color:#cffafe;text-decoration:none;">
-            <strong style="display:block;color:#67e8f9;margin-bottom:6px;">&#x1F4D0; Design Specification</strong>
-            <span style="font-size:0.88rem;color:#cbd5e1;">Pattern 257 engineering objectives, constraints, and deliverables.</span>
-          </a>
-          <a href="./hardware-stage-gate-workflow.md" style="display:block;padding:18px;border:1px solid rgba(16,185,129,0.38);border-radius:12px;background:rgba(16,185,129,0.08);color:#d1fae5;text-decoration:none;">
-            <strong style="display:block;color:#6ee7b7;margin-bottom:6px;">&#x2705; Stage-Gate Workflow</strong>
-            <span style="font-size:0.88rem;color:#cbd5e1;">Evidence-led gates from concept through validated prototype.</span>
-          </a>
-          <a href="./cadquery-pipeline.md" style="display:block;padding:18px;border:1px solid rgba(99,102,241,0.38);border-radius:12px;background:rgba(99,102,241,0.08);color:#e0e7ff;text-decoration:none;">
-            <strong style="display:block;color:#a5b4fc;margin-bottom:6px;">&#x2699;&#xFE0F; CadQuery Pipeline</strong>
-            <span style="font-size:0.88rem;color:#cbd5e1;">Parametric CAD generation and reproducible engineering automation.</span>
-          </a>
-          <a href="./gemma-vision-review.md" style="display:block;padding:18px;border:1px solid rgba(245,158,11,0.38);border-radius:12px;background:rgba(245,158,11,0.08);color:#fef3c7;text-decoration:none;">
-            <strong style="display:block;color:#fcd34d;margin-bottom:6px;">&#x1F441;&#xFE0F; Vision Review</strong>
-            <span style="font-size:0.88rem;color:#cbd5e1;">Gemma-assisted visual inspection notes for hardware artifacts.</span>
-          </a>
-        </div>
-      </section>
-
-      <!-- Featured Global Risk, Oncology & Catastrophic Threat Reference Reports -->
+            <!-- Featured Global Risk, Oncology & Catastrophic Threat Reference Reports -->
       <section id="global-reports" style="margin-bottom: 100px;">
         <div class="section-header">
           <h2>Global Risk &amp; Catastrophic Reference Reports</h2>
@@ -1678,10 +1652,11 @@
             </div>
             <div class="report-actions">
               <button type="button" class="btn-report-primary" style="background: linear-gradient(135deg, #10b981, #059669);" onclick="openPortalPdfPreview('./Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.pdf', '1) Possible Breakthrough Indicators in the Treatment of Oncology Patients')">&#x1F4D6; Preview Report Inline</button>
-              <a href="./Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.pdf" target="_blank" rel="noopener" target="_blank" rel="noopener" class="btn-report-secondary">Open Tab &nearr;</a>
-              <a href="./Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.pdf" download="Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.pdf" class="btn-report-secondary">&#x2B07; Download PDF</a>
+              <a href="./Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.pdf" target="_blank" rel="noopener" class="btn-report-secondary">Open Tab &nearr;</a>
+              <a href="./Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.pdf" class="btn-report-secondary">&#x2B07; Download PDF</a>
               <a href="./Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.docx" target="_blank" rel="noopener" class="btn-report-secondary">&#x1F4E5; Word (.docx)</a>
-              <a href="./oncology.html" style="color:#6ee7b7;font-weight:700;">&#x1F9EC; Oncology Workspace <span class="onco-nav-tag" title="135 Oncology Breakthroughs &bull; 9 Breast Cancer Discoveries" data-tooltip="Oncology &amp; Breast Cancer Portfolio: 135 verified Oncology Breakthroughs and 9 dedicated Breast Cancer Discoveries cataloged (including Rosmarinic Acid + Doxorubicin TNBC chemosensitization CI=0.380, BCAT1 metabolic reprogramming, and DTI Fractional Anisotropy predictive biomarkers) backed by 256 oncology papers." onclick="showOncoTooltip(event, this, 'Oncology &amp; Breast Cancer Discoveries')">135 Breakthroughs &bull; 9 Breast Cancer <span class="info-pill" style="margin-left:2px;">?</span></span></a>
+              <a href="./oncology.html" class="btn-report-secondary" style="border-color:#10b981;color:#6ee7b7;font-weight:700;">&#x1F9EC; Launch Oncology Workspace &rarr;</a>
+              <button type="button" class="btn-report-secondary" onclick="openPresentationModal('topology')" style="border-color:#00e5ff;color:#00e5ff;font-weight:700;">&#x1F441;&#xFE0F; Watch TDA &amp; Eyes Video &rarr;</button>
             </div>
           </div>
 
@@ -1700,26 +1675,9 @@
               </ul>
             </div>
             <div class="report-actions">
-              <button type="button" class="btn-report-primary" onclick="openPortalPdfPreview('/reports/the-global-risk-index', '2) The Global Risk Index (2025/2026)')">&#x1F4D6; Preview Report Inline</button>
-            </div>
-          </div>
-
-          <!-- Global Competitiveness Index 2026 Studio -->
-          <div class="report-card" style="border-color: rgba(56, 189, 248, 0.45); background: linear-gradient(180deg, rgba(14, 116, 144, 0.14) 0%, rgba(15, 23, 42, 0.92) 100%);">
-            <div>
-              <span class="report-badge" style="background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4);">&#x1F4CA; Sovereign Competitiveness Studio &bull; IMD World Competitiveness Yearbook 2026</span>
-              <h3 style="color: #ffffff;">Global Competitiveness Index 2026</h3>
-              <div class="report-sub" style="color: #7dd3fc;">Interactive search &bull; 70 economies &bull; 4 factor scores &bull; 20 sub-factor ranks</div>
-              <p class="report-desc">
-                Interactive sovereign competitiveness exploration across all 70 world economies. Charts core economic factor scores alongside 20 granular sub-factor ordinal rankings with zero server latency.
-              </p>
-              <ul class="report-highlights">
-                <li><span>&#x25B8;</span><span><b>Macro-Economic Context:</b> Connects country-level competitiveness indicators to priority research and technology discoveries.</span></li>
-                <li><span>&#x25B8;</span><span><b>70 Sovereign Economies:</b> Singapore, Switzerland, Denmark, South Africa, and all leading global benchmarks.</span></li>
-              </ul>
-            </div>
-            <div class="report-actions">
-              <a href="./gci.html" target="_blank" rel="noopener" class="btn-report-primary" style="background:linear-gradient(135deg, #0284c7, #0ea5e9); color:#fff; font-weight:700; text-decoration:none; padding:10px 18px; border-radius:8px; display:inline-flex; align-items:center; gap:8px;">&#x1F4CA; Open Competitiveness Studio &rarr;</a>
+              <button type="button" class="btn-report-primary" onclick="openPortalPdfPreview('./Sentinari Sovereign Risk Dashboard Prototype.docx', '2) The Global Risk Index (2025/2026)')">&#x1F4D6; Preview Report Inline</button>
+              <a href="./Sentinari Sovereign Risk Dashboard Prototype.docx" target="_blank" rel="noopener" class="btn-report-secondary">Open Tab &nearr;</a>
+              <a href="./Sentinari Sovereign Risk Dashboard Prototype.docx" class="btn-report-secondary">&#x2B07; Download PDF</a>
             </div>
           </div>
 
@@ -1796,7 +1754,7 @@
                   <span style="font-weight:700; color:#38bdf8;">Holistic Exogenous Strategy:</span> To view and Read the holistic Risk Response of Sentinari link to the <a href="./threats.html" style="color:#38bdf8; text-decoration:underline; font-weight:700;">Planetary Threat Matrix Workspace</a>.
                 </div>
                 <a href="./threats.html" class="btn-report-primary" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; padding:8px 18px;">
-                  &#x1F30D; Open Threat Matrix &rarr;
+                  🌍 Open Threat Matrix (./threats.html) &rarr;
                 </a>
               </div>
             </div>
@@ -1818,9 +1776,9 @@
               </ul>
             </div>
             <div class="report-actions">
-              <button type="button" class="btn-report-primary" onclick="openPortalPdfPreview('/reports/the-global-catastrophic-index', '3) The Global Catastrophic Index (2025/2026)')">&#x1F4D6; Preview Report Inline</button>
-              <a href="./The_Sentinari_4_Hour_adversarial_RD_challenge.pdf" target="_blank" rel="noopener" target="_blank" rel="noopener" class="btn-report-secondary">Open Tab &nearr;</a>
-              <a href="./The_Sentinari_4_Hour_adversarial_RD_challenge.pdf" target="_blank" rel="noopener" class="btn-report-secondary">&#x2B07; Download PDF</a>
+              <button type="button" class="btn-report-primary" onclick="openPortalPdfPreview('./The_new_Lancet_Report.pdf', '3) The Global Catastrophic Index (2025/2026)')">&#x1F4D6; Preview Report Inline</button>
+              <a href="./The_new_Lancet_Report.pdf" target="_blank" rel="noopener" class="btn-report-secondary">Open Tab &nearr;</a>
+              <a href="./The_new_Lancet_Report.pdf" class="btn-report-secondary">&#x2B07; Download PDF</a>
             </div>
           </div>
 
@@ -1839,9 +1797,9 @@
               </ul>
             </div>
             <div class="report-actions">
-              <button type="button" class="btn-report-primary" onclick="openPortalPdfPreview('/reports/the-lancet-report', '4) The Lancet Report — 17 Catastrophic Threats (2025–2100)')">&#x1F4D6; Preview Report Inline</button>
-              <a href="./Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.pdf" target="_blank" rel="noopener" target="_blank" rel="noopener" class="btn-report-secondary">Open Tab &nearr;</a>
-              <a href="./Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.pdf" target="_blank" rel="noopener" class="btn-report-secondary">&#x2B07; Download PDF</a>
+              <button type="button" class="btn-report-primary" onclick="openPortalPdfPreview('./The_new_Lancet_Report.pdf', '4) The Lancet Report — 17 Catastrophic Threats (2025–2100)')">&#x1F4D6; Preview Report Inline</button>
+              <a href="./The_new_Lancet_Report.pdf" target="_blank" rel="noopener" class="btn-report-secondary">Open Tab &nearr;</a>
+              <a href="./The_new_Lancet_Report.pdf" class="btn-report-secondary">&#x2B07; Download PDF</a>
             </div>
           </div>
         </div>
@@ -1877,16 +1835,16 @@
               <div style="display:inline-flex;background:rgba(255,255,255,0.06);border-radius:8px;padding:3px;border:1px solid rgba(255,255,255,0.1);">
                 <button type="button" id="tabWalkthroughBtn" onclick="switchVideoMode('walkthrough')" style="background:#6366f1;border:none;color:#ffffff;font-size:0.8rem;font-weight:600;padding:5px 12px;border-radius:6px;cursor:pointer;transition:all 0.2s;">Workspace Tour</button>
                 <button type="button" id="tabBriefingBtn" onclick="switchVideoMode('briefing')" style="background:transparent;border:none;color:#94a3b8;font-size:0.8rem;font-weight:600;padding:5px 12px;border-radius:6px;cursor:pointer;transition:all 0.2s;">10-Min Briefing</button>
-                <button type="button" id="tabTopologyBtn" onclick="switchVideoMode('topology')" style="background:transparent;border:none;color:#94a3b8;font-size:0.8rem;font-weight:600;padding:5px 12px;border-radius:6px;cursor:pointer;transition:all 0.2s;">&#x1F4D0; Topology &amp; TDA Video</button>
+                <button type="button" id="tabTopologyBtn" onclick="switchVideoMode('topology')" style="background:transparent;border:none;color:#94a3b8;font-size:0.8rem;font-weight:600;padding:5px 12px;border-radius:6px;cursor:pointer;transition:all 0.2s;">&#x1F441;&#xFE0F; Topology &amp; Eyes Lab (New!)</button>
               </div>
-              <a id="videoDownloadLink" href="http://127.0.0.1:8099/api/video/walkthrough.mp4?download=1" target="_blank" rel="noopener" class="btn-report-secondary" style="padding:7px 14px;font-size:0.82rem;">&#x2B07; Download MP4</a>
+              <a id="videoDownloadLink" href="./Topological%20Data%20Analysis.mp4" class="btn-report-secondary" style="padding:7px 14px;font-size:0.82rem;">&#x2B07; Download MP4</a>
               <button type="button" class="btn-report-secondary" style="padding:7px 14px;font-size:0.82rem;" onclick="closePresentationModal()">&#x2715; Close Video</button>
             </div>
           </div>
           <div style="padding:20px;">
             <div style="position:relative;width:100%;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,0.7);margin-bottom:18px;">
-              <video id="portalPresentationVideo" controls preload="metadata" poster="/api/presentation/poster.png" style="width:100%;max-height:600px;display:block;outline:none;">
-                <source id="portalVideoSource" src="http://127.0.0.1:8099/api/video/walkthrough.mp4" type="video/mp4">
+              <video id="portalPresentationVideo" controls preload="metadata" poster="./sentinari_functional_schematic.png" style="width:100%;max-height:600px;display:block;outline:none;">
+                <source id="portalVideoSource" src="./Topological%20Data%20Analysis.mp4" type="video/mp4">
                 Your browser does not support HTML5 video streaming. Please use the Download MP4 button.
               </video>
             </div>
@@ -2045,12 +2003,12 @@
               <p style="font-size:0.86rem;color:#94a3b8;margin:0;">Conceived, Architected &amp; Engineered by Dr. Pierre C. Wepener &bull; 2400&times;1400 High-Definition Vector Blueprint</p>
             </div>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-              <a href="./sentinari_functional_schematic.png" download="Sentinari_Master_Functional_Schematic.png" class="btn-report-primary" style="background:linear-gradient(135deg, #6366f1, #4f46e5);border-color:#6366f1;">&#x2B07; Download Blueprint (PNG)</a>
-              <a href="./sentinari_functional_schematic.png" target="_blank" rel="noopener" target="_blank" rel="noopener" class="btn-report-secondary">&#x1F50D; View Full Resolution (2400&times;1400)</a>
+              <a href="/schematic?download=1" class="btn-report-primary" style="background:linear-gradient(135deg, #6366f1, #4f46e5);border-color:#6366f1;">&#x2B07; Download Blueprint (PNG)</a>
+              <a href="./sentinari_functional_schematic.png" target="_blank" rel="noopener" class="btn-report-secondary">&#x1F50D; View Full Resolution (2400&times;1400)</a>
             </div>
           </div>
           <div style="background:#090d16;border:1px solid rgba(255,255,255,0.1);border-radius:12px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,0.6);">
-            <a href="./sentinari_functional_schematic.png" target="_blank" rel="noopener" target="_blank" rel="noopener" title="Click to view full resolution 2400x1400 architectural blueprint">
+            <a href="./sentinari_functional_schematic.png" target="_blank" rel="noopener" title="Click to view full resolution 2400x1400 architectural blueprint">
               <img src="./sentinari_functional_schematic.png" alt="Sentinari Master Functional Architecture Schematic" style="width:100%;height:auto;display:block;cursor:zoom-in;">
             </a>
           </div>
@@ -2164,22 +2122,22 @@
         <section id="oncology-workspace" style="margin-bottom:60px;background:linear-gradient(180deg, rgba(11,19,32,0.98) 0%, rgba(15,28,45,0.96) 100%);border:2px solid rgba(16,185,129,0.45);border-radius:24px;padding:34px;box-shadow:0 12px 48px rgba(0,0,0,0.65);">
 
           <!-- RESTRICTED CLASSIFICATION: ONCOLOGY RESEARCH ONLY NOTICE -->
-          <div style="background:linear-gradient(135deg, rgba(251,113,133,0.09) 0%, rgba(19,34,56,0.98) 100%);border:1px solid rgba(251,113,133,0.42);border-radius:14px;padding:16px 22px;margin-bottom:22px;box-shadow:0 4px 20px rgba(251,113,133,0.12);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+          <div style="background:linear-gradient(135deg, rgba(244,63,94,0.2) 0%, rgba(19,34,56,0.98) 100%);border:2px solid #f43f5e;border-radius:14px;padding:16px 22px;margin-bottom:22px;box-shadow:0 6px 24px rgba(244,63,94,0.25);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
             <div style="display:flex;align-items:center;gap:14px;">
-              <span style="font-size:2rem;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:10px;background:rgba(251,113,133,0.15);color:#fecdd3;border:1px solid rgba(251,113,133,0.35);flex-shrink:0;">&#x26A0;&#xFE0F;</span>
+              <span style="font-size:2rem;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:10px;background:rgba(244,63,94,0.25);color:#fda4af;border:1px solid rgba(244,63,94,0.5);flex-shrink:0;">&#x26A0;&#xFE0F;</span>
               <div>
                 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                  <span style="background:rgba(251,113,133,0.22);color:#ffe4e6;border:1px solid rgba(251,113,133,0.45);padding:3px 9px;border-radius:5px;font-size:0.75rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;">RESTRICTED CLASSIFICATION</span>
+                  <span style="background:#f43f5e;color:#ffffff;padding:3px 9px;border-radius:5px;font-size:0.75rem;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;">RESTRICTED CLASSIFICATION</span>
                   <h3 style="margin:0;font-size:1.15rem;font-weight:900;color:#ffffff;letter-spacing:0.04em;text-transform:uppercase;">FOR SCIENTIFIC &amp; ONCOLOGY RESEARCH ONLY</h3>
                 </div>
-                <p style="margin:4px 0 0;font-size:0.86rem;color:#fecdd3;font-weight:500;line-height:1.45;">
+                <p style="margin:4px 0 0;font-size:0.86rem;color:#fca5a5;font-weight:600;line-height:1.45;">
                   NON-CLINICAL USE &bull; STRICTLY INVESTIGATIONAL &amp; EPIDEMIOLOGICAL HYPOTHESIS-TESTING &bull; MUST NOT BE USED FOR DIRECT PATIENT DIAGNOSIS WITHOUT LICENSED ONCOLOGIST AND IRB OVERSIGHT
                 </p>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
-              <span class="pill" style="background:rgba(251,113,133,0.14);border-color:rgba(251,113,133,0.4);color:#fecdd3;font-weight:700;font-size:0.78rem;">US FDA 21 CFR 312</span>
-              <span class="pill" style="background:rgba(251,113,133,0.14);border-color:rgba(251,113,133,0.4);color:#fecdd3;font-weight:700;font-size:0.78rem;">ICH S9 COMPLIANT</span>
+              <span class="pill" style="background:rgba(244,63,94,0.25);border-color:#f43f5e;color:#fda4af;font-weight:800;font-size:0.78rem;">US FDA 21 CFR 312</span>
+              <span class="pill" style="background:rgba(244,63,94,0.25);border-color:#f43f5e;color:#fda4af;font-weight:800;font-size:0.78rem;">ICH S9 COMPLIANT</span>
             </div>
           </div>
 
@@ -2807,7 +2765,7 @@
         </div>
 
         <div class="domain-grid">
-          <a href="./oncology.html?field=physics" target="_blank" rel="noopener" class="domain-card">
+          <a href="./research-chat.html?field=physics" class="domain-card">
             <div class="domain-header">
               <span class="domain-title">Physics &amp; Astronomy</span>
               <span class="domain-meta">Foundations</span>
@@ -2815,7 +2773,7 @@
             <p class="domain-desc">Quantum mechanics, relativity, astrophysics, condensed matter, and fundamental field theories.</p>
           </a>
 
-          <a href="./oncology.html?field=biology" target="_blank" rel="noopener" class="domain-card">
+          <a href="./research-chat.html?field=biology" class="domain-card">
             <div class="domain-header">
               <span class="domain-title">Biology &amp; Genetics</span>
               <span class="domain-meta">Life Systems</span>
@@ -2823,7 +2781,7 @@
             <p class="domain-desc">Cellular dynamics, molecular genetics, evolutionary models, and biocognitive architectures.</p>
           </a>
 
-          <a href="./oncology.html?field=chemistry" target="_blank" rel="noopener" class="domain-card">
+          <a href="./research-chat.html?field=chemistry" class="domain-card">
             <div class="domain-header">
               <span class="domain-title">Chemistry &amp; Materials</span>
               <span class="domain-meta">Structures</span>
@@ -2831,7 +2789,7 @@
             <p class="domain-desc">Molecular synthesis, novel nanomaterials, crystalline structures, and chemical kinetics.</p>
           </a>
 
-          <a href="./oncology.html?field=computer_science" target="_blank" rel="noopener" class="domain-card">
+          <a href="./research-chat.html?field=computer_science" class="domain-card">
             <div class="domain-header">
               <span class="domain-title">Computer Science &amp; AI</span>
               <span class="domain-meta">Cognition</span>
@@ -2839,7 +2797,7 @@
             <p class="domain-desc">Transformer architectures, reinforcement learning, formal verification, and distributed systems.</p>
           </a>
 
-          <a href="./oncology.html?field=earth_climate" target="_blank" rel="noopener" class="domain-card">
+          <a href="./research-chat.html?field=earth_climate" class="domain-card">
             <div class="domain-header">
               <span class="domain-title">Earth &amp; Climate Sciences</span>
               <span class="domain-meta">Planetary</span>
@@ -2847,7 +2805,7 @@
             <p class="domain-desc">Atmospheric modeling, biogeochemical cycles, geophysics, and ocean dynamics.</p>
           </a>
 
-          <a href="./oncology.html?field=medicine" target="_blank" rel="noopener" class="domain-card">
+          <a href="./research-chat.html?field=medicine" class="domain-card">
             <div class="domain-header">
               <span class="domain-title">Medicine &amp; Health</span>
               <span class="domain-meta">Therapeutics</span>
@@ -2980,12 +2938,12 @@
     <div class="container">
       <div class="footer-links">
         <a href="https://sentinari.bitbucket.io/" target="_blank" rel="noopener" style="color:#38bdf8;font-weight:600;">&#x1F310; Showroom</a>
-        <a href="#studio-start">Studio Start</a>
-        <a href="#deliverables">Pattern Discovery</a>
-        <a href="./chat.html">Chat Lab</a>
+        <a href="./start.html">Studio Start</a>
+        <a href="./patterns.html">New Pattern Discoveries</a>
+        <a href="./research-chat.html">Research Chat</a>
         <a href="#empirical-ontology" style="color:#10b981;font-weight:700;">⚡ Empirical Ontology</a>
-        <a href="./help.html">Admin Console Help</a>
-        <a href="./chat.html">Local Engine Status</a>
+        <a href="./admin.html">Admin Console</a>
+        <a href="./help.html">Health Status</a>
         <a href="https://bitbucket.org/sentinari/sentinari2.0" target="_blank" rel="noopener">Bitbucket</a>
       </div>
       <p>&copy; 2026 Sentinari &bull; Inspirari Research Initiative &bull; Powered by Google Cloud Platform</p>
@@ -2994,7 +2952,7 @@
   <script>
   (() => {
     const fmt = (n) => new Intl.NumberFormat().format(Number(n) || 0);
-    const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://127.0.0.1:8099' : '';
+    const API_BASE = window.API_BASE || '';
     async function refreshPortalTelemetry() {
       try {
         const res = await fetch(`${API_BASE}/api/patterns/discovery-status`);
@@ -3077,15 +3035,15 @@
       if (panelBrief) panelBrief.hidden = isWalk || isTopo;
 
       if (isTopo) {
-        if (icon) icon.innerHTML = '&#x1F4D0;';
-        if (title) title.textContent = 'Topological Data Analysis (TDA) & Sovereign Epistemic Mathematics';
-        if (subtitle) subtitle.textContent = 'Simplicial Complexes, Persistent Homology & High-Dimensional Geometry \u2022 Conceived by Dr. Pierre C. Wepener';
+        if (icon) icon.innerHTML = '&#x1F441;&#xFE0F;';
+        if (title) title.textContent = 'Topological Data Analysis: Oncology Precision & Eyes Vision Lab';
+        if (subtitle) subtitle.textContent = '8 Dedicated Modules \u2022 1080p Full HD \u2022 Andrew Neural Narration \u2022 Active Focus Indicators & Subtitles \u2022 Conceived by Dr. Pierre C. Wepener';
         if (dlLink) {
-          dlLink.href = './Topological Data Analysis.mp4';
-          dlLink.download = 'Topological Data Analysis.mp4';
-          dlLink.textContent = '\u2B07 Download TDA Video (60.4 MB)';
+          dlLink.href = `${API_BASE}/api/video/topology-eyes-walkthrough.mp4?download=1`;
+          dlLink.download = 'Sentinari_Topology_Oncology_and_Eyes_Master_Walkthrough.mp4';
+          dlLink.textContent = '\u2B07 Download TDA & Eyes Video (6.65 MB)';
         }
-        if (vSource) vSource.src = './Topological Data Analysis.mp4';
+        if (vSource) vSource.src = `${API_BASE}/api/video/topology-eyes-walkthrough.mp4`;
       } else if (isWalk) {
         if (icon) icon.innerHTML = '&#x1F3AC;';
         if (title) title.textContent = 'Sentinari: Complete Workspace & Element-by-Element Master Walkthrough';
@@ -3218,7 +3176,7 @@
 
   <!-- FLOATING QUICK-ACTION HUB (BOTTOM RIGHT CORNER) -->
   <div class="floating-fab-container">
-    <a href="./video.html" target="_blank" rel="noopener" class="fab-record-btn" title="Launch Video Studio & Workspace Tour Recorder">
+    <a href="./video.html?workspace=playground" class="fab-record-btn" title="Launch Video Studio & Workspace Tour Recorder">
       <span class="fab-pulse-dot"></span>
       <span style="font-size:1.1rem;">🎥</span>
       <span>Record Video Tour</span>
