@@ -585,9 +585,17 @@ async def localhost_access_guard(request: Request, call_next):
     from .security import is_architect_authorized
     if is_architect_authorized(request, settings):
         return await call_next(request)
+
     demo_credentials = get_demo_basic_auth_credentials()
-    if demo_credentials is not None and verify_demo_basic_auth(request.headers.get("Authorization"), demo_credentials):
+    if demo_credentials is not None and not is_direct_local_request(request):
+        if not verify_demo_basic_auth(request.headers.get("Authorization"), demo_credentials):
+            return Response(
+                status_code=401,
+                headers={"WWW-Authenticate": 'Basic realm="Sentinari Demo"'},
+                content="Authentication required.",
+            )
         return await call_next(request)
+
     if localhost_only and not _is_loopback_client(request):
         return JSONResponse(
             status_code=403,
@@ -642,20 +650,6 @@ async def runtime_mode_guard(request: Request, call_next):
             "runtime_mode": _RUNTIME_MODE_RUNTIME,
         },
     )
-
-
-@app.middleware("http")
-async def demo_basic_auth_guard(request: Request, call_next):
-    credentials = get_demo_basic_auth_credentials()
-    if credentials is None or is_direct_local_request(request):
-        return await call_next(request)
-    if not verify_demo_basic_auth(request.headers.get("Authorization"), credentials):
-        return Response(
-            status_code=401,
-            headers={"WWW-Authenticate": 'Basic realm="Sentinari Demo"'},
-            content="Authentication required.",
-        )
-    return await call_next(request)
 
 
 @app.on_event("startup")
