@@ -5,7 +5,7 @@
 * **Author & Chief Architect**: Dr. Pierre C. Wepener (University of Johannesburg)
 * **Date**: October 2026 | Edition: Production 2.5 • Zero-Cloud Local Sovereignty
 * **Public Format**: PDF with Index, Markdown, and Interactive Web Reference
-* **Repository**: [https://github.com/Rodenbecker/sentinari](https://github.com/Rodenbecker/sentinari)
+* **Repository**: [https://bitbucket.org/sentinari/sentinari2.0](https://bitbucket.org/sentinari/sentinari2.0)
 
 ---
 

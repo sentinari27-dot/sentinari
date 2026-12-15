@@ -38,7 +38,7 @@ def main() -> None:
     html = re.sub(r'src="/(api/[^"]*)"', f'src="{cloud_url}/\\1"', html)
 
     # 3. Update GitHub repo link to active remote
-    html = html.replace("https://github.com/PCWepener/sentinari", "https://github.com/Rodenbecker/sentinari")
+    html = html.replace("https://bitbucket.org/sentinari/sentinari2.0", "https://bitbucket.org/sentinari/sentinari2.0")
 
     # 4. Brand link in header
     html = html.replace('href="/" class="brand"', 'href="#" class="brand"')
@@ -52,7 +52,7 @@ def main() -> None:
     # 6. Add GitHub Pages Repo link in header navigation
     nav_search = '<a href="#deliverables">Core Deliverables</a>'
     nav_replace = (
-        '<a href="https://github.com/Rodenbecker/sentinari" target="_blank" rel="noopener" '
+        '<a href="https://bitbucket.org/sentinari/sentinari2.0" target="_blank" rel="noopener" '
         'style="color:#818cf8;font-weight:600;">&#x1F4BB; GitHub Repo</a>\n'
         '        <a href="#deliverables">Core Deliverables</a>'
     )

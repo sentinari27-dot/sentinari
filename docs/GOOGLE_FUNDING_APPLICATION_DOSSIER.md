@@ -2,7 +2,7 @@
 **Author & Chief Architect:** Dr. Pierre C. Wepener  
 **Initiative:** Inspirari Research Initiative / Sentinari Sovereign Epistemic Platform  
 **Live Production URL:** https://sentinari-core-250830594433.us-central1.run.app  
-**GitHub Repository:** https://github.com/Rodenbecker/sentinari  
+**Bitbucket Repository:** https://bitbucket.org/sentinari/sentinari2.0  
 **Interactive Showroom:** https://sentinari.bitbucket.io/  
 **100-Year Constitution:** https://sentinari-core-250830594433.us-central1.run.app/constitution  
 **Master Video Walkthrough:** https://sentinari-core-250830594433.us-central1.run.app/api/video/walkthrough.mp4  
@@ -30,7 +30,7 @@
 - **Legal Entity / Founder:** Dr. Pierre C. Wepener (Sole Founder, Author & Chief Architect)
 - **Headquarters / Base:** South Africa / Global Remote
 - **Website / Production Endpoint:** `https://sentinari-core-250830594433.us-central1.run.app`
-- **GitHub Repository (Public Showroom):** `https://github.com/Rodenbecker/sentinari`
+- **Bitbucket Repository (Public Showroom):** `https://bitbucket.org/sentinari/sentinari2.0`
 - **Interactive Documentation & Video Tour:** `https://sentinari.bitbucket.io/#walkthrough`
 - **Primary Contact Email:** `rodenbecker.za@gmail.com`
 - **Current Funding Stage:** 100% Self-Funded / Bootstrapped Personal Initiative (Zero debt, zero prior institutional capture)
@@ -78,7 +78,7 @@ Sentinari is purposefully engineered on top of Google Cloud's modern, scalable i
 
 Sentinari is not an unverified pitch deck; it is a **fully functional, production-deployed enterprise platform**:
 1. **Live Cloud Run Production Service:** Operating 24/7 at `https://sentinari-core-250830594433.us-central1.run.app`.
-2. **Public GitHub Showcase:** Fully open, documented, and version-controlled at `https://github.com/Rodenbecker/sentinari` (Commit `7c74a13`).
+2. **Public Bitbucket Showcase:** Fully open, documented, and version-controlled at `https://bitbucket.org/sentinari/sentinari2.0` (Commit `7c74a13`).
 3. **100-Year Constitution:** Published and served live at `/constitution` (5.9 MB authoritative PDF).
 4. **Master Video Walkthrough Suite:** 11-minute Full HD documentary walkthrough and 6 standalone section videos rendered with neural voice narration, streaming directly from the platform.
 5. **Corpus & Data Scale:** 15,041 curated primary scientific texts indexed across 21 disciplines, with 233 candidate pattern discoveries generated.

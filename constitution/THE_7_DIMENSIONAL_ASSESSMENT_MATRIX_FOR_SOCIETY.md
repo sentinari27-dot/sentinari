@@ -298,7 +298,7 @@ Author, Founder & Chief Architect : Dr. Pierre C. Wepener
 Academic Affiliation              : University of Johannesburg
 Direct Email                      : wepener.pierre@gmail.com
 Live Production Engine            : https://sentinari-core-250830594433.us-central1.run.app
-Public Showcase Repository        : https://github.com/Rodenbecker/sentinari-showcase
+Public Showcase Repository        : https://bitbucket.org/sentinari/sentinari.bitbucket.io
 ========================================================================================
 "Evidence before Assertion. Reality before Opinion. Responsible Intelligence for Humanity."
 ========================================================================================

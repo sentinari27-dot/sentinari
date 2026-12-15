@@ -214,4 +214,4 @@ Sentinari is not a commercial product; it is a **civilizational public asset**. 
 
 ---
 *Verified and Sealed under the Sentinari 100-Year Sovereign Epistemic Charter.*  
-*Repository: https://github.com/Rodenbecker/sentinari*
+*Repository: https://bitbucket.org/sentinari/sentinari2.0*

@@ -103,10 +103,10 @@ for p in TARGET_FILES:
     # 5. Add to Footer
     if 'Brochure V2' not in html.split('</footer>')[0] if '</footer>' in html else '':
         footer_admin = '<a href="./qualia.html"'
-        if '<a href="https://github.com/Rodenbecker/sentinari"' in html:
+        if '<a href="https://bitbucket.org/sentinari/sentinari2.0"' in html:
             html = html.replace(
-                '<a href="https://github.com/Rodenbecker/sentinari"',
-                '<a href="./Sentinari_Brochure_V2.pdf" target="_blank" rel="noopener" style="color:#818cf8;font-weight:700;">📘 Master Brochure V2 (PDF)</a>\n        <a href="https://github.com/Rodenbecker/sentinari"',
+                '<a href="https://bitbucket.org/sentinari/sentinari2.0"',
+                '<a href="./Sentinari_Brochure_V2.pdf" target="_blank" rel="noopener" style="color:#818cf8;font-weight:700;">📘 Master Brochure V2 (PDF)</a>\n        <a href="https://bitbucket.org/sentinari/sentinari2.0"',
                 1
             )
 

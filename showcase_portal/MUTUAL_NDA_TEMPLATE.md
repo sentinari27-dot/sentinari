@@ -10,7 +10,7 @@
 ---
 
 ### 1. PURPOSE OF DISCLOSURE
-The Disclosing Party agrees to disclose to the Receiving Party certain proprietary, trade-secret, and confidential technical information regarding the **Sentinari Sovereign Intelligence Engine**—including but not limited to the Qualia Lab vector trajectory mathematical tensors, high-order manifold projection algorithms, 7-dimensional assessment matrices, database schemas, and source code contained within the Private Sovereign Vault repository (`Rodenbecker/sentinari`)—solely for the purpose of evaluating a prospective technology alliance, investment, compute sponsorship, or commercial acquisition (the "Purpose").
+The Disclosing Party agrees to disclose to the Receiving Party certain proprietary, trade-secret, and confidential technical information regarding the **Sentinari Sovereign Intelligence Engine**—including but not limited to the Qualia Lab vector trajectory mathematical tensors, high-order manifold projection algorithms, 7-dimensional assessment matrices, database schemas, and source code contained within the Private Sovereign Vault repository (`sentinari/sentinari2.0`)—solely for the purpose of evaluating a prospective technology alliance, investment, compute sponsorship, or commercial acquisition (the "Purpose").
 
 ### 2. DEFINITION OF CONFIDENTIAL INFORMATION
 "Confidential Information" shall encompass all algorithms, mathematical proofs, weight matrices, source code (.py, .m, .sql), system architectures, datasets, and business strategies disclosed by Dr. Pierre C. Wepener, whether in oral, visual, electronic, or written format.

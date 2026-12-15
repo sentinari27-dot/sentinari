@@ -32,7 +32,7 @@ Sentinari operates under a strict **Dual-Tier Intellectual Property Security Fra
          ┌─────────────────────────────────┴─────────────────────────────────┐
          ▼                                                                   ▼
 [ TIER 1: PRIVATE SOVEREIGN VAULT ]                 [ TIER 2: PUBLIC SHOWCASE PORTAL ]
-Repository: `Rodenbecker/sentinari` (PRIVATE)       Repository: `Rodenbecker/sentinari-showcase`
+Repository: `sentinari/sentinari2.0` (PRIVATE)       Repository: `sentinari/sentinari.bitbucket.io`
 ─────────────────────────────────────────           ────────────────────────────────────────────
 • 100% Raw Python Engine & Tensors                  • 15-Page Constitutional White Paper
 • Qualia Lab Vector Dynamics                        • Architectural Plates & Schematics
@@ -52,7 +52,7 @@ Accredited investors, sovereign technology funds, Google Cloud / DeepMind resear
 2. **Step 2: Execute Mutual Non-Disclosure Agreement (NDA)**:
    Review and sign the [Mutual Non-Disclosure Agreement](MUTUAL_NDA_TEMPLATE.md).
 3. **Step 3: Private Sovereign Vault Invitation**:
-   Upon execution of the NDA, Dr. Pierre C. Wepener will grant direct collaborator access to the **Private Sovereign Vault** repository (`Rodenbecker/sentinari`) for audited technical review.
+   Upon execution of the NDA, Dr. Pierre C. Wepener will grant direct collaborator access to the **Private Sovereign Vault** repository (`sentinari/sentinari2.0`) for audited technical review.
 
 ---
 
