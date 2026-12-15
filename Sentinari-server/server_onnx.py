@@ -280,109 +280,114 @@ def inference_domains() -> dict[str, Any]:
         ],
     }
 
-
 @app.post("/api/inference/chat")
 def inference_chat(request: ChatRequest) -> dict[str, Any]:
     started = time.time()
     domain, domain_cfg = resolve_domain(request.domain)
-	
-system_prompt = build_system_prompt(domain, domain_cfg)
-try:
-messages = _normalise_messages(request, system_prompt)
-except HTTPException:
-_bump("chat_error")
-raise
-temperature = float(
-request.temperature
-if request.temperature is not None
-else (domain_cfg.get("temperature") if domain_cfg.get("temperature") is not None else 0.1)
-)
-max_tokens = int(request.max_tokens or domain_cfg.get("max_tokens") or 768)
-top_p = float(request.top_p if request.top_p is not None else (domain_cfg.get("top_p") or 0.9))
-prompt_chars = sum(len(m["content"]) for m in messages)
-try:
-if ENGINE.is_loaded():
-reply = ENGINE.generate_chat(
-messages,
-max_tokens=max_tokens,
-temperature=temperature,
-top_p=top_p,
-)
-engine_label = "gemma-4-26b:cuda"
-else:
-reply = (
-"[Sentinari inference: local Gemma 4 backend (:8101) not started yet. "
-"Please double-click D:\sentinari\START_GEMMA4.bat first.]"
-)
-engine_label = "degraded-stub"
-_bump("stub_replies")
-elapsed_ms = int((time.time() - started) * 1000)
-_bump("chat_ok")
-_log_request(
-endpoint="chat",
-domain=domain,
-persona=PERSONA_NAME,
-engine=engine_label,
-prompt_chars=prompt_chars,
-reply_chars=len(reply),
-elapsed_ms=elapsed_ms,
-status="ok",
-)
-return {
-"ok": True,
-"reply": reply,
-"domain": domain,
-"persona": PERSONA_NAME,
-"model": "gemma-4-26b-q4_0-local",
-"degraded": not ENGINE.is_loaded(),
-"elapsed_ms": elapsed_ms,
-}
-except HTTPException:
-raise
-except Exception as ex:
-elapsed_ms = int((time.time() - started) * 1000)
-_bump("chat_error")
-_log_request(
-endpoint="chat",
-domain=domain,
-persona=PERSONA_NAME,
-engine=ENGINE.status,
-prompt_chars=prompt_chars,
-reply_chars=0,
-elapsed_ms=elapsed_ms,
-status="error",
-error_text=str(ex)[:500],
-)
-raise HTTPException(status_code=503, detail=f"inference failed: {ex}") from ex
+    system_prompt = build_system_prompt(domain, domain_cfg)
+    try:
+        messages = _normalise_messages(request, system_prompt)
+    except HTTPException:
+        _bump("chat_error")
+        raise
+    temperature = float(
+        request.temperature
+        if request.temperature is not None
+        else (domain_cfg.get("temperature") if domain_cfg.get("temperature") is not None else 0.1)
+    )
+    max_tokens = int(request.max_tokens or domain_cfg.get("max_tokens") or 768)
+    top_p = float(request.top_p if request.top_p is not None else (domain_cfg.get("top_p") or 0.9))
+    prompt_chars = sum(len(m["content"]) for m in messages)
+    try:
+        if ENGINE.is_loaded():
+            reply = ENGINE.generate_chat(
+                messages,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                top_p=top_p,
+            )
+            engine_label = "gemma-4-26b:cuda"
+        else:
+            reply = (
+                "[Sentinari inference: local Gemma 4 backend (:8101) not started yet. "
+                "Please double-click D:\\sentinari\\START_GEMMA4.bat first.]"
+            )
+            engine_label = "degraded-stub"
+            _bump("stub_replies")
+        elapsed_ms = int((time.time() - started) * 1000)
+        _bump("chat_ok")
+        _log_request(
+            endpoint="chat",
+            domain=domain,
+            persona=PERSONA_NAME,
+            engine=engine_label,
+            prompt_chars=prompt_chars,
+            reply_chars=len(reply),
+            elapsed_ms=elapsed_ms,
+            status="ok",
+        )
+        return {
+            "ok": True,
+            "reply": reply,
+            "domain": domain,
+            "persona": PERSONA_NAME,
+            "model": "gemma-4-26b-q4_0-local",
+            "degraded": not ENGINE.is_loaded(),
+            "elapsed_ms": elapsed_ms,
+        }
+    except HTTPException:
+        raise
+    except Exception as ex:
+        elapsed_ms = int((time.time() - started) * 1000)
+        _bump("chat_error")
+        _log_request(
+            endpoint="chat",
+            domain=domain,
+            persona=PERSONA_NAME,
+            engine=ENGINE.status,
+            prompt_chars=prompt_chars,
+            reply_chars=0,
+            elapsed_ms=elapsed_ms,
+            status="error",
+            error_text=str(ex)[:500],
+        )
+        raise HTTPException(status_code=503, detail=f"inference failed: {ex}") from ex
+
+
 @app.post("/api/inference/model/load")
 def inference_model_load(payload: dict[str, Any] | None = None) -> dict[str, Any]:
-path = str((payload or {}).get("path") or "")
-result = ENGINE.load(path or None)
-return {"ok": ENGINE.is_loaded(), "engine": result}
+    path = str((payload or {}).get("path") or "")
+    result = ENGINE.load(path or None)
+    return {"ok": ENGINE.is_loaded(), "engine": result}
+
+
 @app.get("/api/inference/log")
 def inference_log(limit: int = 20) -> dict[str, Any]:
-limit = max(1, min(int(limit or 20), 200))
-with log_connection() as conn:
-rows = conn.execute(
-"SELECT id, ts, endpoint, domain, persona, engine, prompt_chars,"
-" reply_chars, elapsed_ms, status, error_text"
-f" FROM inference_log ORDER BY id DESC LIMIT {limit}"
-).fetchall()
-keys = [
-"id", "ts", "endpoint", "domain", "persona", "engine",
-"prompt_chars", "reply_chars", "elapsed_ms", "status", "error_text",
-]
-return {"ok": True, "rows": [dict(zip(keys, row)) for row in rows]}
-def main() -> None:
-parser = argparse.ArgumentParser(description="Sentinari Gemma 4 26B inference bridge")
-parser.add_argument("--host", default=HOST)
-parser.add_argument("--port", type=int, default=PORT)
-parser.add_argument("--model", default=None)
-args = parser.parse_args()
-_init_log_db()
-print(f"[sentinari-inference] bridge status: {ENGINE.status} ({ENGINE.detail})")
-print(f"[sentinari-inference] listening on http://{args.host}:{args.port}")
-uvicorn.run(app, host=args.host, port=args.port, log_level="info")
-if name == "main":
-main()
+    limit = max(1, min(int(limit or 20), 200))
+    with log_connection() as conn:
+        rows = conn.execute(
+            "SELECT id, ts, endpoint, domain, persona, engine, prompt_chars,"
+            " reply_chars, elapsed_ms, status, error_text"
+            f" FROM inference_log ORDER BY id DESC LIMIT {limit}"
+        ).fetchall()
+    keys = [
+        "id", "ts", "endpoint", "domain", "persona", "engine",
+        "prompt_chars", "reply_chars", "elapsed_ms", "status", "error_text",
+    ]
+    return {"ok": True, "rows": [dict(zip(keys, row)) for row in rows]}
 
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Sentinari Gemma 4 26B inference bridge")
+    parser.add_argument("--host", default=HOST)
+    parser.add_argument("--port", type=int, default=PORT)
+    parser.add_argument("--model", default=None)
+    args = parser.parse_args()
+    _init_log_db()
+    print(f"[sentinari-inference] bridge status: {ENGINE.status} ({ENGINE.detail})")
+    print(f"[sentinari-inference] listening on http://{args.host}:{args.port}")
+    uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+
+
+if __name__ == "__main__":
+    main()
