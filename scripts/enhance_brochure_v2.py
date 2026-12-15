@@ -43,7 +43,7 @@ NOTES = {
     },
     5: {
         "title": "🔍 Architectural Note: Figure 5 — Public Showroom & Telemetry Matrix",
-        "desc": "What This Screen Shows: The live public interface (https://ongalali.github.io/sentinari/) showcasing verified platform telemetry: 1,735+ New Pattern Discoveries across 21 Sentinel scientific fields, 17,061 Curated Works (100.0% assessed by Gemma), 7,287 analyzed datasets, and 135 Oncology Breakthroughs with 9 dedicated Breast Cancer Discoveries. Features instant one-click access into embedded clinical and threat simulators."
+        "desc": "What This Screen Shows: The live public interface (https://sentinari.bitbucket.io/) showcasing verified platform telemetry: 1,735+ New Pattern Discoveries across 21 Sentinel scientific fields, 17,061 Curated Works (100.0% assessed by Gemma), 7,287 analyzed datasets, and 135 Oncology Breakthroughs with 9 dedicated Breast Cancer Discoveries. Features instant one-click access into embedded clinical and threat simulators."
     },
     6: {
         "title": "🔍 Architectural Note: Constitutional Epistemic Doctrine",

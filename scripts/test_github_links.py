@@ -5,8 +5,8 @@ from pathlib import Path
 index_text = Path(r"D:\Sentinari\docs\index.html").read_text(encoding="utf-8")
 hrefs = sorted(list(set(re.findall(r'href=["\'](.*?)["\']', index_text))))
 
-print(f"Testing {len(hrefs)} links from index.html against GitHub Pages:")
-base = "https://ongalali.github.io/sentinari/"
+print(f"Testing {len(hrefs)} links from index.html against the Bitbucket showcase site:")
+base = "https://sentinari.bitbucket.io/"
 
 for h in hrefs:
     if h.startswith("http") or h.startswith("#") or h.startswith("javascript") or h.startswith("mailto"):

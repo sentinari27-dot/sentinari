@@ -2,7 +2,7 @@
 Sentinari Sovereign Sync Bridge
 ================================
 Synchronizes local discoveries, clinical 3D models, oncology dossiers,
-and verified telemetry to the public GitHub showroom (ongalali.github.io/sentinari).
+and verified telemetry to the public Bitbucket showroom (sentinari.bitbucket.io).
 
 Conceived & Architected by Dr. Pierre C. Wepener
 """
@@ -42,7 +42,7 @@ def get_learning_telemetry():
 
 def verify_docs_links():
     """Ensure all links in docs/*.html are strictly relative."""
-    print("Verifying docs links for GitHub Pages safety...")
+    print("Verifying docs links for the Bitbucket showcase site...")
     for f in DOCS.glob("*.html"):
         content = f.read_text(encoding="utf-8")
         updated = False
@@ -68,25 +68,25 @@ def verify_docs_links():
             f.write_text(content, encoding="utf-8")
             print(f"  Fixed links in {f.name}")
 
-def push_to_github():
+def push_to_bitbucket():
     print("Checking git status...")
     status = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True)
     if not status.stdout.strip():
-        print("Everything is already up-to-date with GitHub!")
+        print("Everything is already up-to-date with Bitbucket!")
         return True
 
     print("Staging showroom updates...")
     subprocess.run(["git", "-C", str(ROOT), "add", "docs/", ".gitignore"], check=True)
 
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    commit_msg = f"sync: Sovereign update to GitHub showroom ({now_str})"
+    commit_msg = f"sync: Sovereign update to Bitbucket showroom ({now_str})"
     
     print(f"Committing: {commit_msg}")
     commit_res = subprocess.run(["git", "-C", str(ROOT), "commit", "-m", commit_msg], capture_output=True, text=True)
     print(commit_res.stdout)
 
-    print("Pushing to ongalali remote...")
-    push_res = subprocess.run(["git", "-C", str(ROOT), "push", "ongalali", "main"], capture_output=True, text=True)
+    print("Pushing to bitbucket remote...")
+    push_res = subprocess.run(["git", "-C", str(ROOT), "push", "bitbucket", "main"], capture_output=True, text=True)
     print(push_res.stdout)
     if push_res.stderr:
         print(push_res.stderr)
@@ -101,10 +101,10 @@ def run_sync():
     print(f"Local Master Telemetry: {telemetry.get('total_documents', 'N/A')} documents in database.")
     
     verify_docs_links()
-    success = push_to_github()
+    success = push_to_bitbucket()
 
     if success:
-        print("✅ SUCCESS: Showroom synchronized with https://ongalali.github.io/sentinari/")
+        print("✅ SUCCESS: Showroom synchronized with https://sentinari.bitbucket.io/")
     else:
         print("⚠️ Warning: Git push reported an error. Please inspect output.")
 

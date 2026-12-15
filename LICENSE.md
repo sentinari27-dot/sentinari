@@ -19,7 +19,7 @@ The Software is protected by international copyright laws, including the Berne C
 
 ### 2. LIMITED INSPECTION PERMISSION (VIEW-ONLY)
 
-Subject to the strict terms and restrictions set forth herein, Dr. Pierre C. Wepener grants visitors a limited, non-exclusive, non-transferable, revocable permission **solely to inspect and review the source code and documentation within the GitHub web interface** for:
+Subject to the strict terms and restrictions set forth herein, Dr. Pierre C. Wepener grants visitors a limited, non-exclusive, non-transferable, revocable permission **solely to inspect and review the source code and documentation within the Bitbucket web interface** for:
 
 1. **Academic & Scientific Evaluation:** Reviewing the epistemic grounding, mathematical formalisms, and scientific methodology.
 2. **Investor & Partnership Due Diligence:** Evaluating architectural soundness for institutional funding, grants, or collaborative partnership inquiries.
@@ -53,5 +53,5 @@ For licensing requests, authorized institutional access, enterprise partnerships
 
 * **Author & Chief Architect:** Dr. Pierre C. Wepener
 * **Direct Inquiry:** [wepener.pierre@gmail.com](mailto:wepener.pierre@gmail.com?subject=Sentinari%20Licensing%20%26%20Access%20Inquiry)
-* **Official Repository:** [https://github.com/Rodenbecker/sentinari](https://github.com/Rodenbecker/sentinari)
-* **Public Showroom:** [https://ongalali.github.io/sentinari/](https://ongalali.github.io/sentinari/)
+* **Official Repository:** [https://bitbucket.org/sentinari/sentinari2.0](https://bitbucket.org/sentinari/sentinari2.0)
+* **Public Showroom:** [https://sentinari.bitbucket.io/](https://sentinari.bitbucket.io/)

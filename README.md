@@ -13,7 +13,7 @@
 > **Copyright © 2026 Dr. Pierre C. Wepener. All Rights Reserved.**  
 > This codebase is published **strictly for view-only inspection, academic peer review, and due diligence evaluation**. Downloading, cloning (`git clone`), copying, reproducing, distributing, modifying, or utilizing this codebase for software development, commercial applications, or training external AI/ML models is **strictly prohibited** without prior written authorization. See [LICENSE.md](LICENSE.md).
 
-> 🌐 **Live Public Showroom**: [https://ongalali.github.io/sentinari/](https://ongalali.github.io/sentinari/)  
+> 🌐 **Live Public Showroom**: [https://sentinari.bitbucket.io/](https://sentinari.bitbucket.io/)  
 > ⚡ **Cloud Run Production Studio**: [https://sentinari-core-250830594433.us-central1.run.app](https://sentinari-core-250830594433.us-central1.run.app)
 
 ---

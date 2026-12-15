@@ -5,14 +5,14 @@ from pathlib import Path
 onc_text = Path(r"D:\Sentinari\docs\oncology.html").read_text(encoding="utf-8")
 hrefs = sorted(list(set(re.findall(r'href=["\'](.*?)["\']', onc_text))))
 
-print(f"Testing {len(hrefs)} links from oncology.html against GitHub Pages:")
-base = "https://ongalali.github.io/sentinari/"
+print(f"Testing {len(hrefs)} links from oncology.html against the Bitbucket showcase site:")
+base = "https://sentinari.bitbucket.io/"
 
 for h in hrefs:
     if h.startswith("http") or h.startswith("#") or h.startswith("javascript") or h.startswith("mailto") or "${" in h:
         continue
     if h.startswith("/"):
-        target_url = "https://ongalali.github.io" + h
+        target_url = "https://sentinari.bitbucket.io" + h
     else:
         clean_h = h.lstrip("./")
         target_url = base + clean_h
