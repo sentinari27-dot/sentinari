@@ -5,18 +5,61 @@ import hashlib
 import hmac
 import json
 import os
+import secrets
 import time
+from pathlib import Path
 from typing import Any
+
+_SECURITY_ENV_KEYS = {
+    "SENTINARI_ARCHITECT_PASSKEY",
+    "SENTINARI_ADMIN_USERNAME",
+    "SENTINARI_ADMIN_PASSWORD",
+    "SENTINARI_ADMIN_SESSION_SECRET",
+    "SENTINARI_ADMIN_SESSION_COOKIE",
+    "SENTINARI_ADMIN_AUTH_ENABLED",
+}
+_EPHEMERAL_SESSION_SECRET = secrets.token_hex(32)
+_security_env_loaded = False
+
+
+def _load_security_env() -> None:
+    """Load security secrets from the in-tree .env file when present."""
+    global _security_env_loaded
+    if _security_env_loaded:
+        return
+    _security_env_loaded = True
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    if not env_path.exists():
+        return
+    try:
+        for line in env_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#") or "=" not in stripped:
+                continue
+            key, value = stripped.split("=", 1)
+            key = key.strip()
+            if key not in _SECURITY_ENV_KEYS or os.environ.get(key):
+                continue
+            value = value.strip().strip('"').strip("'")
+            if value:
+                os.environ[key] = value
+    except Exception:
+        pass
 
 
 def _env_flag(name: str, fallback: bool) -> bool:
     raw = (os.environ.get(name) or "").strip().lower()
     if not raw:
         return fallback
-    return raw in {"0", "false", "no", "off"}
+    if raw in {"0", "false", "no", "off"}:
+        return False
+    if raw in {"1", "true", "yes", "on"}:
+        return True
+    return fallback
 
 
 def get_admin_auth_settings(settings: dict[str, Any]) -> dict[str, Any]:
+    _load_security_env()
     security = settings.get("security", {})
     if not isinstance(security, dict):
         security = {}
@@ -24,8 +67,15 @@ def get_admin_auth_settings(settings: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(admin_auth, dict):
         admin_auth = {}
 
-    enabled = _env_flag("SMI_ADMIN_AUTH_ENABLED", bool(admin_auth.get("disabled", False)))
-    username = (os.environ.get("SENTINARI_ADMIN_USERNAME") or os.environ.get("SMI_ADMIN_USERNAME") or str(admin_auth.get("username") or "smi")).strip() or "smi"
+    enabled = _env_flag(
+        "SENTINARI_ADMIN_AUTH_ENABLED",
+        _env_flag("SMI_ADMIN_AUTH_ENABLED", bool(admin_auth.get("enabled", False))),
+    )
+    username = (
+        os.environ.get("SENTINARI_ADMIN_USERNAME")
+        or os.environ.get("SMI_ADMIN_USERNAME")
+        or str(admin_auth.get("username") or "")
+    ).strip()
     password_env = str(admin_auth.get("password_env") or "SENTINARI_ADMIN_PASSWORD").strip() or "SENTINARI_ADMIN_PASSWORD"
     configured_password = (
         os.environ.get(password_env)
@@ -36,19 +86,14 @@ def get_admin_auth_settings(settings: dict[str, Any]) -> dict[str, Any]:
     session_cookie_name = (
         os.environ.get("SENTINARI_ADMIN_SESSION_COOKIE")
         or os.environ.get("SMI_ADMIN_SESSION_COOKIE")
-        or str(admin_auth.get("session_cookie_name") or "smi_admin_session").strip()
-        or "smi_admin_session"
+        or str(admin_auth.get("session_cookie_name") or "sentinari_admin_session").strip()
+        or "sentinari_admin_session"
     )
     ttl_hours = int(admin_auth.get("session_ttl_hours") or 12)
     ttl_hours = max(1, min(168, ttl_hours))
 
     explicit_secret = (os.environ.get("SENTINARI_ADMIN_SESSION_SECRET") or os.environ.get("SMI_ADMIN_SESSION_SECRET") or "").strip()
-    if explicit_secret:
-        secret = explicit_secret
-    else:
-        # Stable fallback for local environments when no explicit secret is provided.
-        material = f"{username}|{configured_password}|SMI_ADMIN_SESSION"
-        secret = hashlib.sha256(material.encode("utf-8", errors="ignore")).hexdigest()
+    secret = explicit_secret or _EPHEMERAL_SESSION_SECRET
 
     return {
         "enabled": enabled,
@@ -147,22 +192,14 @@ def _b64url_decode(text: str) -> bytes:
 # ---------------------------------------------------------------------------
 
 ARCHITECT_COOKIE_NAME = "sentinari_architect_pass"
-ARCHITECT_DEFAULT_PASSKEYS = {
-    "wepener2026",
-    "dr-pierre-wepener",
-    "sentinari-architect",
-    "sovereign-architect",
-    "inspirari",
-}
 
 
 def verify_architect_passkey(passkey: str, settings: dict[str, Any] | None = None) -> bool:
-    """Check if the provided passkey matches Dr. Pierre C. Wepener's architect credentials."""
+    """Check if the provided passkey matches the configured Architect passkey."""
+    _load_security_env()
     raw = str(passkey or "").strip()
     if not raw:
         return False
-    if raw.lower() in ARCHITECT_DEFAULT_PASSKEYS:
-        return True
 
     # Check configured admin password
     if settings is None:

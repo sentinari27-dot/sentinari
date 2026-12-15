@@ -55,9 +55,12 @@ personality:
   coding_mode_system_addendum: ''
 security:
   localhost_only: true
-  require_admin_auth_for_interactive_api: false
+  require_admin_auth_for_interactive_api: true
   admin_auth:
-    enabled: false
+    enabled: true
+    password_env: SENTINARI_ADMIN_PASSWORD
+    session_cookie_name: sentinari_admin_session
+    session_ttl_hours: 12
   llm_firewall:
     enforce_ollama_provider: false
     allowed_runtime_providers:
