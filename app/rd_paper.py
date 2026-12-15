@@ -15,6 +15,7 @@ import ast
 import json
 import re
 import sqlite3
+import textwrap
 from datetime import datetime, timezone
 from typing import Any
 
@@ -616,13 +617,13 @@ _PESTEL_DIMENSIONS = [
     ("environmental", "Environmental Situation"),
     ("legal", "Legal Situation"),
 ]
-_PESTEL_FIELD_LABELS = [
-    ("global_implications", "Global implications"),
-    ("implications_for_proposed_solution", "Implications for the proposed solution"),
-    ("opportunities", "Opportunities"),
-    ("risks_constraints", "Risks and constraints"),
-    ("interactions", "Interactions with other PESTEL dimensions"),
-]
+_PESTEL_FIELD_LABELS = {
+    "global_implications": "Global implications",
+    "implications_for_proposed_solution": "Implications for the proposed solution",
+    "opportunities": "Opportunities",
+    "risks_constraints": "Risks and constraints",
+    "interactions": "Interactions with other PESTEL dimensions",
+}
 
 
 def _pestel_key(text: Any) -> str:
@@ -638,7 +639,7 @@ def _pestel_dimension_key(key: Any) -> str:
 
 
 def _pestel_field_key(key: Any) -> str:
-    """Map model-chosen field names (for example interactions_with_other_pests) to one label."""
+    """Map model-chosen field names (for example interactions_with_other_pests) to one key."""
     k = _pestel_key(key)
     if not k:
         return ""
@@ -656,52 +657,39 @@ def _pestel_field_key(key: Any) -> str:
 
 
 def _pestel_field_label(field_key: str) -> str:
-    for key, label in _PESTEL_FIELD_LABELS:
-        if key == field_key:
-            return label
-    return field_key.replace("_", " ").strip().capitalize()
+    return _PESTEL_FIELD_LABELS.get(
+        field_key, field_key.replace("_", " ").strip().capitalize()
+    )
 
 
 def _pestel_ordered_field_keys(item: dict[str, str]) -> list[str]:
-    known = [key for key, _label in _PESTEL_FIELD_LABELS if key in item]
-    known_set = {key for key, _label in _PESTEL_FIELD_LABELS}
-    extras = [key for key in item if key not in known_set]
-    return known + extras
+    known = [key for key in _PESTEL_FIELD_LABELS if key in item]
+    return known + [key for key in item if key not in known]
+
+
+def _pestel_text(value: Any) -> str:
+    if isinstance(value, (list, tuple)):
+        return "\n\n".join(_pestel_text(v) for v in value if _pestel_text(v))
+    return str(value or "").strip()
 
 
 def _parse_pestel_structure(raw: Any) -> dict[str, dict[str, str]]:
-    """Parse structured PESTEL output while accepting older plain-text reports."""
+    """Parse structured PESTEL output; return {} for older plain-text reports."""
     value: Any = raw
     if not isinstance(value, dict):
-        text = str(raw or "").strip()
-        text = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", text, flags=re.MULTILINE).strip()
-        if not text:
-            return {}
-        candidates = [text]
+        text = str(raw or "")
         start, end = text.find("{"), text.rfind("}")
-        if start != -1 and end > start:
-            candidates.append(text[start : end + 1])
+        if start == -1 or end <= start:
+            return {}
         value = None
-        for candidate in candidates:
-            for loader in (json.loads, ast.literal_eval):
-                try:
-                    value = loader(candidate)
-                except Exception:
-                    continue
-                if isinstance(value, dict):
-                    break
-            if isinstance(value, dict):
+        for loader in (json.loads, ast.literal_eval):
+            try:
+                value = loader(text[start : end + 1])
                 break
+            except Exception:
+                continue
         if not isinstance(value, dict):
             return {}
-    if not any(_pestel_dimension_key(k) for k in value.keys()):
-        for wrapper in ("pestel_analysis", "pestel", "dimensions"):
-            inner = value.get(wrapper)
-            if isinstance(inner, str):
-                inner = _parse_pestel_structure(inner)
-            if isinstance(inner, dict) and any(_pestel_dimension_key(k) for k in inner.keys()):
-                value = inner
-                break
     parsed: dict[str, dict[str, str]] = {}
     for raw_key, item in value.items():
         dim = _pestel_dimension_key(raw_key)
@@ -709,32 +697,18 @@ def _parse_pestel_structure(raw: Any) -> dict[str, dict[str, str]]:
             continue
         fields: dict[str, str] = {}
         if isinstance(item, dict):
-            for field_name, field_value in item.items():
-                canon = _pestel_field_key(field_name)
-                if not canon:
-                    continue
-                if isinstance(field_value, (list, tuple)):
-                    field_text = "\n\n".join(str(v).strip() for v in field_value if str(v).strip())
-                else:
-                    field_text = str(field_value or "").strip()
-                if not field_text:
-                    continue
-                if canon in fields:
-                    fields[canon] = f"{fields[canon]}\n\n{field_text}"
-                else:
-                    fields[canon] = field_text
-        elif isinstance(item, (list, tuple)):
-            field_text = "\n\n".join(str(v).strip() for v in item if str(v).strip())
-            if field_text:
-                fields["global_implications"] = field_text
-        elif str(item or "").strip():
-            fields["global_implications"] = str(item).strip()
+            for name, field_value in item.items():
+                key, text = _pestel_field_key(name), _pestel_text(field_value)
+                if key and text:
+                    fields[key] = f"{fields[key]}\n\n{text}" if key in fields else text
+        elif _pestel_text(item):
+            fields["global_implications"] = _pestel_text(item)
         if fields:
             parsed[dim] = fields
     return {key: parsed[key] for key, _label in _PESTEL_DIMENSIONS if key in parsed}
 
 
-def _pestel_html(raw: str, citation_nums: set[int]) -> str:
+def _pestel_html(raw: Any, citation_nums: set[int]) -> str:
     structured = _parse_pestel_structure(raw)
     if not structured:
         paragraphs = _evidence_scoped_prose(
@@ -768,18 +742,10 @@ def _pestel_html(raw: str, citation_nums: set[int]) -> str:
     return "".join(chunks)
 
 
-def _pestel_pdf_wrap(text: str, width: int = 92) -> list[str]:
-    import textwrap
-    out: list[str] = []
-    for raw_line in str(text or "").split("\n"):
-        out.extend(textwrap.wrap(raw_line, width=width) or [""])
-    return out
-
-
-def _pestel_pdf_lines(raw: str, citation_nums: set[int]) -> list[str]:
+def _pestel_pdf_lines(raw: Any, citation_nums: set[int]) -> list[str]:
     structured = _parse_pestel_structure(raw)
     if not structured:
-        return _pestel_pdf_wrap(_evidence_scoped_prose(
+        return _w(_evidence_scoped_prose(
             raw, citation_nums,
             "No relevant cited evidence is available for a defensible global PESTEL assessment.",
         ))
@@ -797,7 +763,7 @@ def _pestel_pdf_lines(raw: str, citation_nums: set[int]) -> list[str]:
                 paragraph, citation_nums,
                 "No source-cited assessment is available for this subdimension.",
             )
-            lines.extend([f"{_pestel_field_label(field_key)}:", *_pestel_pdf_wrap(safe), ""])
+            lines.extend([f"{_pestel_field_label(field_key)}:", *_w(safe), ""])
     return lines
 
 
@@ -1395,7 +1361,7 @@ def _build_stage_data(
             "Political, economic, social, technological, environmental and legal implications remain undetermined; "
             "do not infer global impacts without relevant evidence."
         )
-    structured_pestel = _parse_pestel_structure(raw_pestel if raw_pestel else pestel_raw)
+    structured_pestel = _parse_pestel_structure(raw_pestel)
     if structured_pestel:
         pestel = json.dumps(structured_pestel, ensure_ascii=False)
     else:
@@ -4226,6 +4192,14 @@ def generate_visual_pdf_from_html(report: dict[str, Any]) -> bytes | None:
     return None
 
 
+def _w(text: str, width: int = 92) -> list[str]:
+    """Wrap text to fixed-width PDF lines."""
+    out: list[str] = []
+    for raw in str(text or "").split("\n"):
+        out.extend(textwrap.wrap(raw, width=width) or [""])
+    return out
+
+
 def rd_report_pdf_bytes(report: dict[str, Any]) -> bytes:
     """Render the unified 10-section R&D research paper to PDF bytes."""
     try:
@@ -4236,13 +4210,6 @@ def rd_report_pdf_bytes(report: dict[str, Any]) -> bytes:
     visual_bytes = generate_visual_pdf_from_html(report)
     if visual_bytes:
         return visual_bytes
-    import textwrap
-
-    def _w(text: str, width: int = 92) -> list[str]:
-        out: list[str] = []
-        for raw in str(text or "").split("\n"):
-            out.extend(textwrap.wrap(raw, width=width) or [""])
-        return out
 
     fm = report.get("front_matter") or {}
     intro = report.get("introduction_framework") or {}
