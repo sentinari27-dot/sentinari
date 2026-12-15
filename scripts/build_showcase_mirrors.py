@@ -325,6 +325,8 @@ def build_page(template_name: str, out_name: str, route: str, inject_rail: bool,
     if "</head>" in html and "window.API_BASE =" not in html:
         html = html.replace("</head>", api_base + "</head>", 1)
 
+    # Remove localhost-only interactive links from the public showcase.
+    html = re.sub(r'<a\b[^>]*\bclass="[^"]*local-only[^"]*"[^>]*>.*?</a>', '', html, flags=re.IGNORECASE | re.DOTALL)
     html = rewrite_links(html)
     with dst.open("w", encoding="utf-8", newline="") as f:
         f.write(html)
