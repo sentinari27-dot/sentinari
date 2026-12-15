@@ -16,7 +16,7 @@ __pycache__/
 venv/
 
 # Models and large binaries
-# Gemma/  # tracked with Git LFS
+Gemma/
 gemma-*/
 llama/
 llama_server/
