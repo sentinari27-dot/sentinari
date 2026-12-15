@@ -24,7 +24,7 @@ llm:
 runtime_llm:
   client_backend: gateway
   temperature: 0.15
-  num_ctx: 16384
+  num_ctx: 49152
   chat_timeout_seconds: 300
   max_output_tokens: 4096
   top_k_context_chunks: 12
