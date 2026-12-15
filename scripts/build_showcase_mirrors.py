@@ -1,128 +1,385 @@
-import os
+"""Build the static docs/ showcase pages from the current app templates.
+
+The app serves templates from ``templates/``.  The public showcase is a static
+snapshot under ``docs/``.  This script copies the current app templates, keeps
+their current menus, injects the same shared left rail where the app injects
+it, and rewrites app-only links (``/ui/...``, ``/reports/...``) to relative
+showcase links.
+"""
+
+from __future__ import annotations
+
 import re
-import shutil
-import sys
+from pathlib import Path
 
-sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+ROOT = Path(__file__).resolve().parent.parent
+TEMPLATES_DIR = ROOT / "templates"
+DOCS_DIR = ROOT / "docs"
 
-TEMPLATES_DIR = r"D:\Sentinari\templates"
-DOCS_DIR = r"D:\Sentinari\docs"
+# Current shared left rail from app/main.py (_SIDE_NAV_ITEMS), with showcase
+# relative targets.
+RAIL_ITEMS = [
+    ("playground.html", "Dashboard Home", "Summary, domains, and downloads."),
+    ("chat.html", "Chat Lab", "Dedicated conversation workspace."),
+    ("gemma-ide.html", "Gemma Lite IDE", "Permissioned file review and patching."),
+    ("qualia.html", "Qualia Lab", "Courtroom forensic deception audit."),
+    ("learning.html", "Learning Index", "% Learned, exams, and calibration."),
+    ("skills.html", "Skills Manager", "Candidate pipeline, paper review & chunk ingestion."),
+    ("vision.html", "Vision Lab &amp; TDA", "Giving Sentinari Eyes &bull; Simplicial complexes &amp; visual topology."),
+    ("patterns.html", "New Patterns", "7-D Gaussian impact matrix."),
+    ("gci.html", "Global Competitiveness 2026", "IMD country dimensions and reports."),
+    ("threats.html", "Planetary Threat Matrix", "Exogenous Early-Warning &bull; 14 Open APIs and TDA voids."),
+    ("oncology.html", "Oncology Precision", "Hypothesis testing, TDA &amp; clinical decision-support."),
+    ("video.html", "Video Studio", "Autonomous tours &amp; neural narration."),
+    ("music.html", "ACE-Step 1.5 Music", "AI soundscape &amp; music generation."),
+    ("wan21.html", "Wan 2.1 T2V-14B", "14B cinematic video diffusion."),
+    ("library.html", "Search Library", "Datasets ingested per scientific field."),
+    ("help.html", "Help Manual", "Official operating reference &amp; FAQ."),
+    ("Constitution.pdf", "100-Year Constitution", "Foundational sovereign charter."),
+    ("admin.html", "Admin Console", "Profile, memory, and task board."),
+    ("index.html", "Website Landing Page", "Exit to Sentinari Frontpage."),
+]
 
-def adapt_template_for_docs(src_path, dst_path, module_name, local_port_route):
-    print(f"Adapting {src_path} -> {dst_path} ({module_name})...")
-    with open(src_path, "r", encoding="utf-8", errors="ignore") as f:
+LEFT_RAIL_CSS = """
+    .shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: linear-gradient(180deg, #13263b 0%, #0e1c2c 100%); color: #d9e8f6; padding: 18px 16px; }
+    .sidebar .brand { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+    .sidebar .sidecopy { color: #9ab4cd; font-size: 13px; margin-bottom: 16px; }
+    .sidebar .nav { display: grid; gap: 8px; }
+    .sidebar .nav a {
+        display: block; padding: 10px 12px; border-radius: 10px; color: #d9e8f6;
+        text-decoration: none; background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.06); font-size: 14px;
+    }
+    .sidebar .nav a.active { background: rgba(29, 111, 216, 0.32); border-color: rgba(88, 152, 226, 0.55); }
+    .sidebar .nav a small { display: block; color: #9ab4cd; font-size: 12px; margin-top: 2px; }
+    @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .sidebar { padding-bottom: 10px; } }
+"""
+
+UI_TARGETS = {
+    "/ui/playground": "playground.html",
+    "/ui/playground/wan": "video.html",
+    "/ui/direct": "chat.html",
+    "/ui/gemma-direct": "chat.html",
+    "/ui/chat": "research-chat.html",
+    "/ui/gemma-ide": "gemma-ide.html",
+    "/ui/qualia": "qualia.html",
+    "/ui/a1-logs": "a1-logs.html",
+    "/ui/learning": "learning.html",
+    "/ui/skills": "skills.html",
+    "/ui/skills-manager": "skills.html",
+    "/ui/vision": "vision.html",
+    "/ui/patterns": "patterns.html",
+    "/ui/gci": "gci.html",
+    "/ui/threats": "threats.html",
+    "/ui/oncology": "oncology.html",
+    "/ui/video": "video.html",
+    "/ui/ace-step": "music.html",
+    "/ui/music": "music.html",
+    "/ui/wan21": "wan21.html",
+    "/ui/t2v": "wan21.html",
+    "/ui/search": "library.html",
+    "/ui/library": "library.html",
+    "/ui/help": "help.html",
+    "/ui/start": "start.html",
+    "/ui/model-lab": "model-lab.html",
+    "/ui/victus": "victus.html",
+    "/ui/admin": "admin.html",
+    "/ui/login": "index.html",
+}
+
+REPORT_TARGETS = {
+    "/reports/cancer-breakthrough": "./Sentinari_Cancer_Breakthrough_Pattern_24_Dossier.pdf",
+    "/reports/the-constitution": "./Constitution.pdf",
+    "/reports/whitepaper": "./Whitepaper.pdf",
+    "/reports/the-sentinari-4-hour-adversarial-rd-challenge": "./The_Sentinari_4_Hour_adversarial_RD_challenge.pdf",
+    "/reports/the-lancet-report": "./The_new_Lancet_Report.pdf",
+    "/reports/the-global-catastrophic-index": "./The_new_Lancet_Report.pdf",
+    "/reports/the-global-risk-index": "./Sentinari Sovereign Risk Dashboard Prototype.docx",
+}
+
+# Build list: app template -> showcase file(s).  ``inject_rail`` mirrors the app
+# routes that call _inject_left_rail / left_rail=True.  Pages that already have
+# their own <aside class="sidebar"> or class="shell" are left unchanged by the
+# same idempotent guard used by the app.
+BUILD_PAGES = [
+    ("portal_landing.html", "index.html", "/", False, "portal"),
+    ("oncology_workspace.html", "oncology.html", "/ui/oncology", False, ""),
+    ("threats_workspace.html", "threats.html", "/ui/threats", True, ""),
+    ("vision_workspace.html", "vision.html", "/ui/vision", False, "vision"),
+    ("qualia_console.html", "qualia.html", "/ui/qualia", True, ""),
+    ("search_workspace.html", "library.html", "/ui/search", False, "search"),
+    ("wan_console.html", "video.html", "/ui/video", False, ""),
+    ("ace_step_workspace.html", "music.html", "/ui/ace-step", False, ""),
+    ("wan21_workspace.html", "wan21.html", "/ui/wan21", False, ""),
+    ("playground_console.html", "playground.html", "/ui/playground", False, ""),
+    ("direct_console.html", "chat.html", "/ui/direct", False, ""),
+    ("chat_console.html", "research-chat.html", "/ui/chat", False, ""),
+    ("skills_workspace.html", "skills.html", "/ui/skills", True, ""),
+    ("help.html", "help.html", "/ui/help", False, ""),
+    ("gci_workspace.html", "gci.html", "/ui/gci", True, ""),
+    ("learning_workspace.html", "learning.html", "/ui/learning", False, ""),
+    ("patterns_workspace.html", "patterns.html", "/ui/patterns", False, "patterns"),
+    ("gemma_ide.html", "gemma-ide.html", "/ui/gemma-ide", True, ""),
+    ("model_deviation_lab.html", "model-lab.html", "/ui/model-lab", True, ""),
+    ("sentinari_start_console.html", "start.html", "/ui/start", False, ""),
+    ("admin_console.html", "admin.html", "/ui/admin", True, ""),
+    ("a1_logs_console.html", "a1-logs.html", "/ui/a1-logs", False, ""),
+    ("victus_console.html", "victus.html", "/ui/victus", False, ""),
+]
+
+ALIASES = [
+    ("library.html", "search.html"),
+    ("music.html", "ace-step.html"),
+]
+
+PLACEHOLDERS = {
+    "{{PATTERNS_COUNT}}": "1,735",
+    "{{DOCS_COUNT}}": "17,061",
+    "{{ANALYZED_COUNT}}": "7,287",
+}
+
+
+def shared_left_rail(active_file: str) -> str:
+    lines = []
+    active_used = False
+    for href, label, hint in RAIL_ITEMS:
+        if href == active_file and not active_used:
+            active_attr = ' class="active"'
+            active_used = True
+        else:
+            active_attr = ""
+        lines.append(f'        <a href="./{href}"{active_attr}>{label}<small>{hint}</small></a>')
+    links = "\n".join(lines)
+    return (
+        '    <aside class="sidebar">\n'
+        '      <div class="brand">Sentinari</div>\n'
+        '      <div class="sidecopy">One workspace for every Sentinari lab.</div>\n'
+        '      <nav class="nav">\n'
+        f"{links}"
+        "      </nav>\n"
+        "    </aside>\n"
+    )
+
+
+def inject_left_rail(html: str, active_file: str) -> str:
+    if 'class="shell"' in html or '<aside class="sidebar"' in html:
+        return html
+    if "</style>" in html:
+        html = html.replace("</style>", LEFT_RAIL_CSS + "\n  </style>", 1)
+    marker = re.search(r"<body[^>]*>\s*", html)
+    if not marker:
+        return html
+    insert_at = marker.end()
+    has_own_main = "<main" in html[insert_at:]
+    rail = shared_left_rail(active_file)
+    if has_own_main:
+        shell_open = '  <div class="shell">\n' + rail + '\n    <div class="page-shell" style="min-width:0;">\n'
+    else:
+        shell_open = '  <div class="shell">\n' + rail + '\n    <main class="page-shell" style="min-width:0; padding: 0 18px;">\n'
+    html = html[:insert_at] + shell_open + html[insert_at:]
+    close_idx = html.rfind("</body>")
+    if close_idx != -1:
+        closer = "</div>" if has_own_main else "</main>"
+        html = html[:close_idx] + "\n    " + closer + "\n  </div>\n" + html[close_idx:]
+    return html
+
+
+def map_path(url: str) -> str:
+    if not url.startswith("/"):
+        return url
+    path_part, sep, tail = url.partition("?")
+    if not sep:
+        path_part, hash_sep, hash_tail = url.partition("#")
+        if hash_sep:
+            tail = "#" + hash_tail
+            sep = "?"
+        query_suffix = ("?" + tail) if sep else ""
+    else:
+        query_suffix = "?" + tail
+
+    clean = path_part.rstrip("/") or "/"
+    if clean in ("/", "/index.html"):
+        return "./index.html"
+    if clean.startswith("/ui/"):
+        target = UI_TARGETS.get(clean)
+        if target:
+            return f"./{target}{query_suffix}"
+        return url
+    if clean.startswith("/reports/"):
+        target = REPORT_TARGETS.get(clean)
+        if target:
+            return target
+        return url
+    if clean == "/schematic":
+        return "./sentinari_functional_schematic.png"
+    if clean.startswith("/static/"):
+        name = clean[len("/static/"):]
+        if name == "sentinari_functional_schematic.png":
+            return "./sentinari_functional_schematic.png"
+        if name == "Topological%20Data%20Analysis.mp4":
+            return "./Topological%20Data%20Analysis.mp4"
+        if name == "topology_oncology_eyes_walkthrough.mp4":
+            return "./Topological%20Data%20Analysis.mp4"
+        return "./" + name
+    if clean == "/api/video/walkthrough.mp4":
+        return "./Topological%20Data%20Analysis.mp4"
+    if clean == "/api/video/topology-eyes-walkthrough.mp4":
+        return "./Topological%20Data%20Analysis.mp4"
+    if clean == "/api/presentation/poster.png":
+        return "./sentinari_functional_schematic.png"
+    if clean in (
+        "/api/vision/surgeon-recall/stream-image/images/apert-syndrome_IMG1.png",
+        "/api/vision/surgeon-recall/stream-image/images/apert-syndrome_IMG2.png",
+    ):
+        return "./apert_syndrome_render.png"
+    # Root links to docs files (for example localhost/threats.html).
+    if clean.startswith("/") and clean.count("/") == 1 and (DOCS_DIR / clean[1:]).exists():
+        return "./" + clean[1:] + query_suffix
+    return url
+
+
+def rewrite_links(html: str) -> str:
+    def replace_quoted(match: re.Match[str]) -> str:
+        quote, url = match.group("q"), match.group("url")
+        mapped = map_path(url)
+        if mapped == url and url.startswith(("http://127.0.0.1:8099/", "http://localhost:8000/")):
+            rest = url.split("//", 1)[1]
+            slash = rest.find("/")
+            if slash != -1:
+                path = rest[slash:]
+                if path.startswith(("/ui/", "/reports/")):
+                    mapped = map_path(path)
+        return quote + mapped + quote
+
+    url_pattern = re.compile(
+        r'(?P<q>["\'])(?P<url>(?:https?://(?:localhost|127\.0\.0\.1):(?:8000|8099))?/(?:ui/|reports/|threats\.html|oncology\.html|index\.html|help\.html|qualia\.html)[^"\'<>]*)(?P=q)'
+    )
+    html = url_pattern.sub(replace_quoted, html)
+    html = re.sub(
+        r'(?P<q>["\'])(?P<url>/(?:schematic|static/[^"\']+|api/video/(?:walkthrough|topology-eyes-walkthrough)\.mp4(?:\?download=1)?|api/presentation/poster\.png|api/vision/surgeon-recall/stream-image/images/apert-syndrome_IMG[12]\.png))(?P=q)',
+        replace_quoted,
+        html,
+    )
+    html = re.sub(
+        r'(\b(?:href|src|action)=["\'])/(?=["\'])',
+        r'\1./index.html',
+        html,
+    )
+    html = re.sub(
+        r'(\bhref=["\'])/health(?=["\'])',
+        r'\1./help.html',
+        html,
+    )
+    # Explicit localhost showcase page links (for example /threats.html).
+    html = re.sub(
+        r'https?://(?:localhost|127\.0\.0\.1):(?:8000|8099)/((?:threats|oncology|index|help|qualia)\.html)',
+        lambda m: "./" + m.group(1),
+        html,
+    )
+    return html
+
+
+def build_page(template_name: str, out_name: str, route: str, inject_rail: bool, special: str) -> None:
+    src = TEMPLATES_DIR / template_name
+    dst = DOCS_DIR / out_name
+    with src.open("r", encoding="utf-8", errors="ignore", newline="") as f:
         html = f.read()
+    print(f"Building docs/{out_name} from templates/{template_name}...")
 
-    # Replace localhost:8000 with 127.0.0.1:8099
-    html = html.replace("http://localhost:8000", "http://127.0.0.1:8099")
-    html = html.replace("localhost:8000", "http://127.0.0.1:8099")
+    if special == "portal":
+        for key, value in PLACEHOLDERS.items():
+            html = html.replace(key, value)
+        html = html.replace(
+            'href="mailto:wepener.pierre@gmail.com?subject=Sentinari%20Global%20Investment%20%26%20Sponsorship%20Inquiry"',
+            'href="https://www.patreon.com/Rodenbecker"',
+        )
+    elif special == "search":
+        html = html.replace("/*__ARCHITECT_INJECT__*/", "window.__IS_ARCHITECT__ = false;")
+    elif special == "patterns":
+        if "</head>" in html:
+            html = html.replace(
+                "</head>",
+                "<script>window.__IS_ARCHITECT__ = false;</script>\n</head>",
+                1,
+            )
+    elif special == "vision":
+        # Preserve the static showcase's existing 3D model/image handling.
+        html = html.replace(
+            "loadSTLModel('/api/vision/surgeon-recall/stream-model/apert-syndrome');",
+            "loadSTLModel('./27_Apert syndrome.stl');",
+        )
+    if template_name == "gemma_ide.html":
+        html = html.replace("D:/sentinari", "the approved local workspace")
 
-    # Adapt common navigation links to relative showcase files
-    link_replacements = [
-        ('href="/ui/oncology"', 'href="./oncology.html"'),
-        ('href="/ui/threats"', 'href="./threats.html"'),
-        ('href="/ui/vision"', 'href="./vision.html"'),
-        ('href="/ui/qualia"', 'href="./qualia.html"'),
-        ('href="/ui/search"', 'href="./library.html"'),
-        ('href="/ui/library"', 'href="./library.html"'),
-        ('href="/ui/video"', 'href="./video.html"'),
-        ('href="/ui/music"', 'href="./music.html"'),
-        ('href="/ui/ace-step"', 'href="./music.html"'),
-        ('href="/ui/wan21"', 'href="./wan21.html"'),
-        ('href="/ui/skills"', 'href="./skills.html"'),
-        ('href="/ui/help"', 'href="./help.html"'),
-        ('href="/ui/playground"', 'href="./playground.html"'),
-        ('href="/"', 'href="./index.html"'),
-        ('href="/portal"', 'href="./index.html"'),
-        ('href="/index.html"', 'href="./index.html"'),
-    ]
-    for old_ref, new_ref in link_replacements:
-        html = html.replace(old_ref, new_ref)
+    if inject_rail:
+        html = inject_left_rail(html, out_name)
 
-    # Sovereign Showroom Top Banner
-    showroom_banner = f"""
-    <div id="sentinariShowroomBanner" style="background:linear-gradient(90deg, rgba(15,23,42,0.95) 0%, rgba(30,41,59,0.95) 100%);border-bottom:1px solid rgba(99,102,241,0.35);padding:10px 18px;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:#cbd5e1;flex-wrap:wrap;gap:10px;position:relative;z-index:99999;box-shadow:0 4px 16px rgba(0,0,0,0.4);">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;"></span>
-        <span style="font-weight:700;color:#ffffff;letter-spacing:0.3px;">Sentinari Showroom &bull; {module_name}</span>
-        <span style="background:rgba(99,102,241,0.22);color:#a5b4fc;border:1px solid rgba(99,102,241,0.45);padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;">Interactive Demonstration</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:14px;">
-        <a href="./index.html" style="color:#38bdf8;text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:4px;">&larr; Frontpage Showroom</a>
-        <a href="./oncology.html" style="color:#6ee7b7;text-decoration:none;font-weight:700;">Oncology Studio</a>
-        <a href="./threats.html" style="color:#f87171;text-decoration:none;font-weight:700;">Threat Matrix</a>
-        <a href="http://127.0.0.1:8099{local_port_route}" id="btnLocalSovereignConnect" target="_blank" rel="noopener" style="color:#6ee7b7;text-decoration:none;font-weight:700;background:rgba(16,185,129,0.18);padding:4px 12px;border-radius:14px;border:1px solid rgba(16,185,129,0.5);display:inline-flex;align-items:center;gap:6px;">
-          <span>&#x26A1;</span> <span>Connect Local Engine (:8099)</span>
-        </a>
-      </div>
-    </div>
-    """
+    # Provide the same local-engine API base hook used by the showcase pages.
+    api_base = (
+        "\n    <script>\n"
+        "      window.API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8099' : '';\n"
+        "    </script>\n"
+    )
+    if "</head>" in html and "window.API_BASE =" not in html:
+        html = html.replace("</head>", api_base + "</head>", 1)
 
-    # Inject banner right after <body>
-    if "<body" in html:
-        html = re.sub(r'(<body[^>]*>)', r'\1' + showroom_banner, html, count=1)
-
-    # API Base definition injection before closing </head> or at start of <script>
-    api_base_script = """
-    <script>
-      window.API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8099' : '';
-    </script>
-    """
-    if "</head>" in html:
-        html = html.replace("</head>", f"{api_base_script}\n</head>", 1)
-
-    with open(dst_path, "w", encoding="utf-8") as f:
+    html = rewrite_links(html)
+    with dst.open("w", encoding="utf-8", newline="") as f:
         f.write(html)
-    print(f"  -> Generated {dst_path} ({len(html)} bytes)")
+    print(f"  -> docs/{out_name} ({len(html)} bytes)")
 
-# 1. Qualia Lab & Pseudo Dynamics
-adapt_template_for_docs(
-    os.path.join(TEMPLATES_DIR, "qualia_console.html"),
-    os.path.join(DOCS_DIR, "qualia.html"),
-    "Qualia Lab & Pseudo Dynamics",
-    "/ui/qualia"
-)
 
-# 2. Search Library
-adapt_template_for_docs(
-    os.path.join(TEMPLATES_DIR, "search_workspace.html"),
-    os.path.join(DOCS_DIR, "library.html"),
-    "Sovereign Knowledge Search Library",
-    "/ui/search"
-)
-shutil.copyfile(os.path.join(DOCS_DIR, "library.html"), os.path.join(DOCS_DIR, "search.html"))
+def write_redirects() -> None:
+    for route, target in sorted(UI_TARGETS.items()):
+        if not route.startswith("/ui/"):
+            continue
+        sub = route[len("/ui/"):].strip("/")
+        if not sub:
+            continue
+        target_path = DOCS_DIR / target
+        if not target_path.exists():
+            continue
+        redirect = DOCS_DIR / "ui" / sub / "index.html"
+        rel = "../" * (len(sub.split("/")) + 1) + target
+        html = (
+            "<!doctype html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n"
+            f"  <title>Redirecting to {target}...</title>\n"
+            f"  <meta http-equiv=\"refresh\" content=\"0; url={rel}\">\n"
+            f"  <script>window.location.replace('{rel}');</script>\n"
+            "</head>\n<body style=\"background:#0a1118; color:#fff; font-family:sans-serif; text-align:center; padding-top:20vh;\">\n"
+            f"  <p>Redirecting to <a href=\"{rel}\" style=\"color:#00e5ff;\">{target}</a>...</p>\n"
+            "</body>\n</html>\n"
+        )
+        redirect.parent.mkdir(parents=True, exist_ok=True)
+        redirect.write_text(html, encoding="utf-8")
+    # Nested app alias /ui/playground/wan is handled explicitly.
+    nested = DOCS_DIR / "ui" / "playground" / "wan" / "index.html"
+    nested.parent.mkdir(parents=True, exist_ok=True)
+    nested.write_text(
+        "<!doctype html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n"
+        "  <title>Redirecting to Video Studio...</title>\n"
+        "  <meta http-equiv=\"refresh\" content=\"0; url=../../../video.html\">\n"
+        "  <script>window.location.replace('../../../video.html');</script>\n"
+        "</head>\n<body style=\"background:#0a1118; color:#fff; font-family:sans-serif; text-align:center; padding-top:20vh;\">\n"
+        "  <p>Redirecting to <a href=\"../../../video.html\" style=\"color:#00e5ff;\">Video Studio</a>...</p>\n"
+        "</body>\n</html>\n",
+        encoding="utf-8",
+    )
 
-# 3. Compact Video Editor & Workspace Tour Generator
-adapt_template_for_docs(
-    os.path.join(TEMPLATES_DIR, "wan_console.html"),
-    os.path.join(DOCS_DIR, "video.html"),
-    "Text-to-Video Editor & Tour Generator",
-    "/ui/video"
-)
 
-# 4. ACE-Step 1.5 Music Studio
-adapt_template_for_docs(
-    os.path.join(TEMPLATES_DIR, "ace_step_workspace.html"),
-    os.path.join(DOCS_DIR, "music.html"),
-    "ACE-Step 1.5 Sovereign AI Music Studio",
-    "/ui/ace-step"
-)
-shutil.copyfile(os.path.join(DOCS_DIR, "music.html"), os.path.join(DOCS_DIR, "ace-step.html"))
+def main() -> None:
+    for template_name, out_name, route, inject_rail, special in BUILD_PAGES:
+        build_page(template_name, out_name, route, inject_rail, special)
+    for src_name, alias_name in ALIASES:
+        src = DOCS_DIR / src_name
+        dst = DOCS_DIR / alias_name
+        if src.exists():
+            dst.write_bytes(src.read_bytes())
+            print(f"  -> docs/{alias_name} (alias of {src_name})")
+    write_redirects()
+    print("\nShowcase pages rebuilt from current app templates.")
 
-# 5. Wan 2.1 T2V-14B Cinematic Video Studio
-adapt_template_for_docs(
-    os.path.join(TEMPLATES_DIR, "wan21_workspace.html"),
-    os.path.join(DOCS_DIR, "wan21.html"),
-    "Wan 2.1 T2V-14B Cinematic Video Studio",
-    "/ui/wan21"
-)
 
-# 6. Playground Workbench
-adapt_template_for_docs(
-    os.path.join(TEMPLATES_DIR, "playground_workbench.html"),
-    os.path.join(DOCS_DIR, "playground.html"),
-    "Playground & Candidate Ingestion Workbench",
-    "/ui/playground"
-)
-
-print("\nAll 6 showcase HTML files created in docs/!")
+if __name__ == "__main__":
+    main()
