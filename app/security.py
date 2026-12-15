@@ -17,6 +17,7 @@ _SECURITY_ENV_KEYS = {
     "SENTINARI_ADMIN_SESSION_SECRET",
     "SENTINARI_ADMIN_SESSION_COOKIE",
     "SENTINARI_ADMIN_AUTH_ENABLED",
+    "SENTINARI_DEMO_BASIC_AUTH",
 }
 _EPHEMERAL_SESSION_SECRET = secrets.token_hex(32)
 _security_env_loaded = False
@@ -180,6 +181,48 @@ def _b64url_decode(text: str) -> bytes:
 
 ARCHITECT_COOKIE_NAME = "sentinari_architect_pass"
 
+_PROXY_HEADERS = (
+    "x-forwarded-for",
+    "x-forwarded-proto",
+    "x-forwarded-host",
+    "x-real-ip",
+    "cf-connecting-ip",
+    "forwarded",
+)
+
+
+def is_direct_local_request(request: Any) -> bool:
+    """Return True only for a direct local request without proxy headers."""
+    try:
+        client_host = getattr(getattr(request, "client", None), "host", "")
+        if client_host not in ("127.0.0.1", "localhost", "::1", "testclient"):
+            return False
+        headers = getattr(request, "headers", None)
+        if hasattr(headers, "get"):
+            return not any(headers.get(name) for name in _PROXY_HEADERS)
+        return True
+    except Exception:
+        return False
+
+
+def get_demo_basic_auth_credentials() -> tuple[str, str] | None:
+    """Return demo Basic Auth credentials when configured."""
+    _load_security_env()
+    raw = (os.environ.get("SENTINARI_DEMO_BASIC_AUTH") or "").strip()
+    if not raw or ":" not in raw:
+        return None
+    username, password = raw.split(":", 1)
+    if not username or not password:
+        return None
+    return username, password
+
+
+def verify_demo_basic_auth(header_value: str | None, credentials: tuple[str, str]) -> bool:
+    parsed = parse_basic_auth_header(header_value)
+    if parsed is None:
+        return False
+    return hmac.compare_digest(parsed[0], credentials[0]) and hmac.compare_digest(parsed[1], credentials[1])
+
 
 def verify_architect_passkey(passkey: str, settings: dict[str, Any] | None = None) -> bool:
     """Check if the provided passkey matches the configured Architect passkey."""
@@ -217,15 +260,7 @@ def is_architect_authorized(request: Any, settings: dict[str, Any] | None = None
         client_host = getattr(getattr(request, "client", None), "host", "")
         if client_host in ("127.0.0.1", "localhost", "::1", "testclient"):
             headers = getattr(request, "headers", None)
-            proxy_headers = (
-                "x-forwarded-for",
-                "x-forwarded-proto",
-                "x-forwarded-host",
-                "x-real-ip",
-                "cf-connecting-ip",
-                "forwarded",
-            )
-            if not any(headers.get(name) for name in proxy_headers if hasattr(headers, "get")):
+            if not any(headers.get(name) for name in _PROXY_HEADERS if hasattr(headers, "get")):
                 return True
     except Exception:
         pass
