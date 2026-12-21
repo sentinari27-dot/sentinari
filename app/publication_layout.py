@@ -56,7 +56,10 @@ body {
   height: auto;
 }
 .cover-page {
-  min-height: 92vh;
+  box-sizing: border-box;
+  height: 247mm;
+  max-height: 247mm;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -65,6 +68,8 @@ body {
   padding-bottom: 32px;
   page-break-after: always;
   break-after: page;
+  page-break-inside: avoid;
+  break-inside: avoid;
 }
 .front-matter-page {
   page-break-after: always;
@@ -127,7 +132,7 @@ table.data-table td {
   padding: 8px 10px;
   vertical-align: top;
 }
-h1, h2, h3 { font-family: "Georgia", "Times New Roman", serif; color: #0f172a; line-height: 1.3; }
+h1, h2, h3, h4 { font-family: "Georgia", "Times New Roman", serif; color: #0f172a; line-height: 1.3; break-after: avoid; page-break-after: avoid; }
 h2 { font-size: 19pt; margin: 26px 0 12px; }
 h3 { font-size: 13.5pt; margin: 20px 0 8px; }
 p, li { font-size: 11.5pt; line-height: 1.75; text-align: justify; }
@@ -164,6 +169,43 @@ a.inline-cite { font-family: "Consolas", monospace; font-size: 9.5pt; font-weigh
   .pub-wrap { max-width: none; padding: 0; box-shadow: none; }
   .top-toolbar { display: none !important; }
 }
+"""
+
+
+COVER_FIT_SCRIPT = """
+<script>
+(function () {
+  function fitCover() {
+    var cover = document.querySelector('.cover-page');
+    if (!cover) return;
+    var title = cover.querySelector('.pub-title');
+    if (!title) return;
+    var size = parseFloat(window.getComputedStyle(title).fontSize) || 24;
+    var minSize = 12;
+    var guard = 0;
+    title.style.fontSize = size + 'px';
+    while (cover.scrollHeight > cover.clientHeight + 1 && size > minSize && guard < 120) {
+      size -= 1;
+      title.style.fontSize = size + 'px';
+      guard += 1;
+    }
+    var sub = cover.querySelector('.cover-subtitle');
+    if (sub && cover.scrollHeight > cover.clientHeight + 1) {
+      var subSize = parseFloat(window.getComputedStyle(sub).fontSize) || 14;
+      var minSub = 8;
+      sub.style.fontSize = subSize + 'px';
+      while (cover.scrollHeight > cover.clientHeight + 1 && subSize > minSub && guard < 240) {
+        subSize -= 1;
+        sub.style.fontSize = subSize + 'px';
+        guard += 1;
+      }
+    }
+  }
+  if (document.readyState === 'complete') fitCover();
+  else window.addEventListener('load', fitCover);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCover);
+})();
+</script>
 """
 
 
