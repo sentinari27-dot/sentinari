@@ -9,7 +9,7 @@ from typing import Any
 
 from .pattern_report import _load_fields
 from .pattern_store import _connect as _store_connect, ensure_pattern_store, get_pattern
-from .publication_layout import PRINT_PAGINATION_CSS, build_front_matter_lists, wepener_logo_data_uri
+from .publication_layout import COVER_FIT_SCRIPT, PRINT_PAGINATION_CSS, build_front_matter_lists, wepener_logo_data_uri
 from .rd_paper import (
     _format_apa_ref_html,
     _format_prose_with_inline_citations,
@@ -253,7 +253,7 @@ def render_scholarly_book_html(book: dict[str, Any]) -> str:
       <div>
         {logo_html}
         <h1 class="pub-title" style="font-size:28pt;margin:0 0 10pt 0;">{e(str(outline.get('book_title') or ''))}</h1>
-        <div style="font-size:15pt;color:#475569;margin-top:6px;">{e(str(outline.get('book_subtitle') or ''))}</div>
+        <div class="cover-subtitle" style="font-size:15pt;color:#475569;margin-top:6px;">{e(str(outline.get('book_subtitle') or ''))}</div>
         <div style="font-family:'Segoe UI',sans-serif;font-size:10.5pt;font-weight:700;color:#059669;text-transform:uppercase;letter-spacing:1.4px;margin-top:14px;">
           Academic Research Monograph
         </div>
@@ -283,5 +283,6 @@ def render_scholarly_book_html(book: dict[str, Any]) -> str:
       {bib_html}
     </div>
   </div>
+  {COVER_FIT_SCRIPT}
 </body>
 </html>"""
