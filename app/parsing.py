@@ -645,31 +645,60 @@ def _extract_pdf_text_via_stirling(path: Path, preprocess: dict[str, Any] | None
         return ""
 
 
+_EASYOCR_READER: Any = None
+
+
+def _render_pdf_pages_for_ocr(path: Path, max_pages: int = 10) -> list[Any]:
+    """Render PDF pages to images with pypdfium2 (no Poppler needed)."""
+    images: list[Any] = []
+    try:
+        import pypdfium2 as pdfium
+
+        pdf = pdfium.PdfDocument(str(path))
+        try:
+            for index in range(min(len(pdf), max_pages)):
+                page = pdf[index]
+                bitmap = page.render(scale=2)
+                images.append(bitmap.to_pil())
+                bitmap.close()
+                page.close()
+        finally:
+            pdf.close()
+        return images
+    except Exception:
+        images = []
+    try:
+        from pdf2image import convert_from_path
+
+        return convert_from_path(str(path), first_page=1, last_page=max_pages)
+    except Exception:
+        return images
+
+
 def _extract_pdf_text_via_ocr(path: Path) -> str:
     """Extract text from PDF using EasyOCR as fallback for image-based PDFs."""
+    global _EASYOCR_READER
     try:
         import easyocr
     except ImportError:
         return ""
 
     try:
-        from pdf2image import convert_from_path
-    except ImportError:
-        return ""
-
-    try:
-        # Convert PDF to images
-        images = convert_from_path(str(path), first_page=1, last_page=10)
+        images = _render_pdf_pages_for_ocr(path)
         if not images:
             return ""
 
-        # Initialize reader (uses GPU if available via num_gpu setting)
-        reader = easyocr.Reader(['en'], gpu=False)
+        if _EASYOCR_READER is None:
+            _EASYOCR_READER = easyocr.Reader(['en'], gpu=False)
+        reader = _EASYOCR_READER
 
         extracted_text: list[str] = []
         for img in images:
             try:
-                results = reader.readtext(img)
+                import numpy as np
+
+                image_array = np.array(img.convert("RGB"))
+                results = reader.readtext(image_array)
                 page_text = "\n".join([text[1] for text in results if text[1].strip()])
                 if page_text.strip():
                     extracted_text.append(page_text)

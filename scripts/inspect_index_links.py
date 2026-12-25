@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 
 for fname in ["index.html", "oncology.html", "threats.html"]:
-    fpath = Path(r"D:\Sentinari\docs") / fname
+    fpath = Path(r"E:\Sentinari\docs") / fname
     if not fpath.exists():
         continue
     content = fpath.read_text(encoding="utf-8")

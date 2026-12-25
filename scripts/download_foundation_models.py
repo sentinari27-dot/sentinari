@@ -13,7 +13,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-MODELS_DIR = Path("D:/Sentinari/models")
+MODELS_DIR = Path("E:/Sentinari/models")
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -41,7 +41,7 @@ def download_wan21():
     print("  Sentinari includes an instant local procedural synthesizer so you can render immediately.")
     print("  If you wish to download the full 14B weights, install huggingface_hub:")
     print("      pip install huggingface_hub")
-    print("      huggingface-cli download Wan-AI/Wan2.1-T2V-14B --local-dir D:/Sentinari/models/wan2.1-t2v-14b")
+    print("      huggingface-cli download Wan-AI/Wan2.1-T2V-14B --local-dir E:/Sentinari/models/wan2.1-t2v-14b")
     
     try:
         from huggingface_hub import snapshot_download

@@ -486,7 +486,7 @@
     <div class="hero-banner">
       <div class="hero-text">
         <h1><span>🎥</span> Wan 2.1 T2V-14B Sovereign Cinematic Video Studio</h1>
-        <p>Fourteen-billion parameter diffusion transformer (DiT) text-to-video foundation model engineered by Wan-AI. Integrated into Sentinari by Dr. Pierre C. Wepener for local photorealistic cinematic scene synthesis, flow-matching dynamics, and direct dispatch into the Sentinari Video Studio walkthrough pipeline.</p>
+        <p>Local Wan 2.1 T2V-14B workspace. The app reports actual model readiness before generation; generated results can be added to an autonomous Workspace Video Studio tour.</p>
       </div>
       <a href="https://huggingface.co/Wan-AI/Wan2.1-T2V-14B" target="_blank" rel="noopener" class="repo-pill">
         <span>🤗</span> Hugging Face: Wan-AI/Wan2.1-T2V-14B
@@ -498,7 +498,7 @@
       <div class="card">
         <div class="card-head">
           <h2><span>🎬</span> Cinematic Scene Synthesis</h2>
-          <span class="badge" id="modelStatusBadge">14.2B DiT MODEL</span>
+          <span class="badge" id="modelStatusBadge">Checking local runtime…</span>
         </div>
 
         <div class="field">
@@ -566,7 +566,7 @@
         </div>
 
         <button type="button" id="btnGenerate" class="btn-action">
-          <span>⚡</span> Synthesize 14B Cinematic Video
+          <span>⚡</span> Generate with Wan 2.1
         </button>
 
         <div id="genStatus" style="font-size:0.85rem;color:var(--text-muted);text-align:center;">
@@ -587,11 +587,11 @@
           <div class="video-bar">
             <div class="video-meta">
               <strong id="activeVideoTitle">Sovereign Intelligence Data Vault</strong>
-              <p id="activeVideoMeta">1280x720 &middot; 24 FPS &middot; Wan 2.1 DiT Synthesis</p>
+              <p id="activeVideoMeta">Generated Wan clips appear here.</p>
             </div>
             <div style="display:flex;gap:10px;align-items:center;">
-              <a href="/ui/video" class="btn-sm btn-emerald" id="btnUseInTour" title="Send this video clip into Sentinari Video Studio">
-                <span>🎬</span> Send to Video Studio
+              <a href="/ui/video?workspace=wan21" class="btn-sm btn-emerald" id="btnUseInTour" title="Open the autonomous Workspace Video Studio">
+                <span>🎬</span> Open Video Studio
               </a>
               <a href="#" class="btn-sm" id="btnDownloadClip" download>⬇ Download MP4</a>
             </div>
@@ -659,7 +659,7 @@
       const status = byId('genStatus');
       btn.disabled = true;
       btn.innerHTML = '<span>⏳</span> Synthesizing 14B Video...';
-      status.textContent = 'Executing Wan 2.1 DiT flow-matching diffusion and FFmpeg frame encoding...';
+      status.textContent = 'Checking local Wan model runtime…';
 
       const payload = {
         prompt: byId('txtPrompt').value.trim(),
@@ -678,13 +678,13 @@
           body: JSON.stringify(payload)
         });
         const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.detail || 'Synthesis failed');
+        if (!res.ok || !data.ok) throw new Error(data.detail || data.error || 'Wan generation is unavailable.');
 
         status.textContent = `✓ Video Rendered: ${data.filename} (${data.resolution}, ${data.duration}s)`;
         byId('activeVideoTitle').textContent = data.filename;
         byId('activeVideoMeta').textContent = `${data.resolution} • ${data.fps} FPS • ${data.camera_motion}`;
         byId('btnDownloadClip').href = data.file_url;
-        byId('btnUseInTour').href = `/ui/video?workspace=playground&clip=${encodeURIComponent(data.filename)}`;
+        byId('btnUseInTour').href = '/ui/video?workspace=wan21';
 
         video.src = data.file_url;
         video.load();
@@ -694,9 +694,27 @@
         status.textContent = `❌ Error: ${err.message}`;
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span>⚡</span> Synthesize 14B Cinematic Video';
+        btn.innerHTML = '<span>⚡</span> Generate with Wan 2.1';
       }
     });
+
+    async function refreshWanStatus() {
+      const badge = byId('modelStatusBadge');
+      const status = byId('genStatus');
+      try {
+        const res = await fetch('/api/wan21/status');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Status request failed.');
+        badge.textContent = data.ready ? 'MODEL READY' : 'INFERENCE NOT CONFIGURED';
+        status.textContent = data.ready
+          ? 'Local model weights and inference runtime are ready.'
+          : `${data.message} Weights: ${data.local_weights_ready ? 'found' : 'missing'}; missing packages: ${(data.missing_dependencies || []).join(', ') || 'none'}.`;
+        status.style.color = data.ready ? 'var(--emerald)' : 'var(--rose)';
+      } catch (err) {
+        badge.textContent = 'STATUS UNAVAILABLE';
+        status.textContent = `Could not check Wan runtime: ${err.message}`;
+      }
+    }
 
     // Load Gallery
     async function loadGallery() {
@@ -726,7 +744,7 @@
               <span style="font-size:11px;color:var(--text-muted);">${(v.size_bytes / (1024*1024)).toFixed(1)} MB</span>
               <div class="gallery-actions">
                 <button class="btn-sm" onclick="playVideoClip('${v.url}', '${v.title}')">▶ View</button>
-                <a class="btn-sm btn-emerald" href="/ui/video?workspace=playground&clip=${encodeURIComponent(v.filename)}">🎬 Video Lab</a>
+                <a class="btn-sm btn-emerald" href="/ui/video?workspace=wan21">🎬 Video Studio</a>
                 <a class="btn-sm" href="${v.url}" download>⬇ Save</a>
               </div>
             </div>
@@ -754,6 +772,7 @@
 
     // Initial load
     loadGallery();
+    refreshWanStatus();
   </script>
 </body>
 </html>

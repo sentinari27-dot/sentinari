@@ -9,9 +9,9 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 DB_CANDIDATES = [
-    Path(r"D:\Sentinari\data\sentinari.db"),
-    Path(r"D:\Sentinari\data\library_gemma.db"),
-    Path(r"D:\Sentinari\data\smi_vocationalllm.db"),
+    Path(r"E:\Sentinari\data\sentinari.db"),
+    Path(r"E:\Sentinari\data\library_gemma.db"),
+    Path(r"E:\Sentinari\data\smi_vocationalllm.db"),
     Path.cwd() / "data" / "sentinari.db",
     Path.cwd() / "data" / "library_gemma.db",
     Path.cwd() / "data" / "smi_vocationalllm.db",
@@ -27,8 +27,8 @@ def _find_db() -> Path:
             return p
     raise FileNotFoundError(
         "No Sentinari library database was found. "
-        "Expected one of: D:\\Sentinari\\data\\sentinari.db, "
-        "D:\\Sentinari\\data\\library_gemma.db, or the repo-local data folder."
+        "Expected one of: E:\\Sentinari\\data\\sentinari.db, "
+        "E:\\Sentinari\\data\\library_gemma.db, or the repo-local data folder."
     )
 
 

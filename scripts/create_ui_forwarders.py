@@ -3,7 +3,7 @@ import sys
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DOCS_UI = r"D:\Sentinari\docs\ui"
+DOCS_UI = r"E:\Sentinari\docs\ui"
 
 forwarders = {
     "qualia": "../../qualia.html",

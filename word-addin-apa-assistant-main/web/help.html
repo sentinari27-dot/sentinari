@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentinari APA 7 Help</title>
+  <style>
+    :root { color-scheme: dark; --bg: #07111f; --panel: #101c31; --text: #e8eef8; --muted: #a9b7cc; --accent: #55c7f2; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Segoe UI", Arial, sans-serif; }
+    main { max-width: 900px; margin: 0 auto; padding: 42px 24px 64px; }
+    h1 { color: var(--accent); margin-bottom: 4px; } h2 { margin-top: 32px; color: #a8b4ff; }
+    .lead, .note { color: var(--muted); } .panel { background: var(--panel); border: 1px solid #273956; border-radius: 12px; padding: 20px 24px; margin: 18px 0; }
+    li { margin: 8px 0; } code { color: #b9f1d0; } .warning { border-left: 4px solid #f4b860; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sentinari APA 7 Research Assistant</h1>
+    <p class="lead">Simple help for the Microsoft Word research workflow.</p>
+    <section class="panel">
+      <h2>Quick workflow</h2>
+      <ol>
+        <li>Highlight one sentence or paragraph in Word.</li>
+        <li>Select <code>Paraphrase Selection</code> if a paraphrase is needed.</li>
+        <li>Select <code>Search Sources</code> separately.</li>
+        <li>Review the metadata, open the original record, and manually select the supporting source.</li>
+        <li>Select <code>Insert APA 7 Citation at Selection End</code>.</li>
+        <li>Immediately select <code>Insert Bibliography</code>.</li>
+        <li>Select <code>Clear Results</code> before the next passage.</li>
+      </ol>
+    </section>
+    <section class="panel">
+      <h2>Providers</h2>
+      <p>Your personal launcher can use local Gemma 4:12B through llama.cpp. Gemma paraphrases locally; it does not browse or scrape the internet. Source discovery in this build uses the Crossref API and returns publication metadata. The Store/MSIX version uses Gemini or OpenAI with the user's own API key. An API key is pasted from the provider account page; it is not a model download.</p>
+    </section>
+    <section class="panel warning">
+      <h2>APA 7 and verification</h2>
+      <p>This application supports APA 7th Edition only. Verify the original source, the paraphrase, citation placement, DOI or URL, and the final bibliography. Other formats require a separate development request.</p>
+      <p>Work one sentence or paragraph at a time if every paragraph must be cited. No source should be fabricated when a relevant record cannot be found.</p>
+    </section>
+    <section class="panel">
+      <h2>Uninstall</h2>
+      <p>Select <code>Open Windows uninstall</code> in the task pane. In Windows Installed apps, select <code>ETDP APA 7 Research Assistant</code> and choose <code>Uninstall</code>.</p>
+    </section>
+  </main>
+</body>
+</html>

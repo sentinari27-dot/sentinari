@@ -458,7 +458,7 @@ def _upsert_document_with_chunks(
             emb_json = json.dumps(embedding, ensure_ascii=True) if embedding else None
             vec_lit = (
                 "[" + ",".join(f"{float(v):.6f}" for v in embedding) + "]"
-                if isinstance(embedding, list) and len(embedding) == 768
+                if isinstance(embedding, list) and len(embedding) == 1024
                 else None
             )
             chunk_rows.append(

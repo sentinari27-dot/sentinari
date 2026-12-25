@@ -634,8 +634,14 @@
       ${cadArtifactSlot}
       <div class="report-actions">
         <a class="btn-link" href="/api/patterns/rd-paper/${encodeURIComponent(p.id)}/report" target="_blank" rel="noopener">&#128196; Open Unified R&amp;D Paper (${indDone}/${indTotal})</a>
+        <a class="btn-link" href="/api/patterns/${encodeURIComponent(p.id)}/scholarly-article" target="_blank" rel="noopener" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe;">&#128218; Scholarly Article (~30p)</a>
+        <a class="btn-link" href="/api/patterns/${encodeURIComponent(p.id)}/scholarly-book" target="_blank" rel="noopener" style="background:#f0fdf4;color:#166534;border-color:#bbf7d0;">&#128214; Scholarly Book</a>
         ${window.__IS_ARCHITECT__ ? `
           <a class="btn-link secondary" href="/api/patterns/${encodeURIComponent(p.id)}/rd-paper.pdf">&#11015; R&amp;D Paper PDF</a>
+          <a class="btn-link secondary" href="/api/patterns/${encodeURIComponent(p.id)}/scholarly-article.pdf?download=true" style="background:#e0e7ff;color:#312e81;border-color:#a5b4fc;">&#11015; Article PDF</a>
+          <a class="btn-link secondary" href="/api/patterns/${encodeURIComponent(p.id)}/scholarly-book.pdf?download=true" style="background:#dcfce7;color:#14532d;border-color:#86efac;">&#11015; Book PDF</a>
+          <a class="btn-link secondary" href="/api/patterns/${encodeURIComponent(p.id)}/scholarly-article?force=true" target="_blank" rel="noopener" style="background:#fff7ed;color:#9a3412;border-color:#fdba74;" title="Regenerate the scholarly article in the background">&#8635; Regenerate Article</a>
+          <a class="btn-link secondary" href="/api/patterns/${encodeURIComponent(p.id)}/scholarly-book?force=true" target="_blank" rel="noopener" style="background:#fff7ed;color:#9a3412;border-color:#fdba74;" title="Regenerate the scholarly book in the background">&#8635; Regenerate Book</a>
           <a class="btn-link secondary" href="/api/patterns/${encodeURIComponent(p.id)}/appendices.zip" style="background:#f1f5f9;color:#0f172a;border-color:#cbd5e1;">&#128230; Appendices (.zip)</a>
           <button type="button" data-role="pattern-report" data-id="${p.id}">Container Report (HTML)</button>
           <button type="button" class="pdf" data-role="pattern-report" data-id="${p.id}" data-format="pdf">Container PDF</button>

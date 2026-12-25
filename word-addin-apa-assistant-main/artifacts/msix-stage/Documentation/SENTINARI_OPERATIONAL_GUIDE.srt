@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:11,230
+Welcome to the Sentinari APA 7 Research Assistant. This guide shows the complete Word workflow for finding sources, paraphrasing, inserting citations, and building a bibliography.
+
+2
+00:00:11,630 --> 00:00:22,480
+In Microsoft Word, highlight the sentence or paragraph that needs evidence. Keep the selection focused so the search, paraphrase, and citation remain aligned with the intended claim.
+
+3
+00:00:22,880 --> 00:00:39,370
+Choose Paraphrase and Search Sources. Sentinari paraphrases the selected passage and searches online citation candidates. Gemma 4 26B can run locally when available; otherwise a valid OpenAI API is required for search and citation assistance.
+
+4
+00:00:39,769 --> 00:00:53,429
+Review the returned sources carefully. Manually select the source that genuinely supports the highlighted passage. Sentinari does not replace the researcher?s responsibility to verify relevance, accuracy, and authority.
+
+5
+00:00:53,829 --> 00:01:05,829
+With the appropriate source selected, choose Insert APA 7 Citation at Selection End. The citation is placed immediately after the text that was highlighted, keeping the evidence attached to the claim.
+
+6
+00:01:06,230 --> 00:01:20,219
+Immediately after inserting the citation, choose Insert Bibliography. This updates Microsoft Word?s citation reference manager and enables the bibliography to be added at the end of the article, book, or other literature.
+
+7
+00:01:20,620 --> 00:01:31,010
+Select Clear Results before processing the next sentence or paragraph. The results area is cleared, and the same six-step workflow can be repeated for the next claim in your document.
+
+8
+00:01:31,410 --> 00:01:49,000
+This application conducts citations in APA 7th Edition only. For another citation format, contact the developer. It is a research aid, not a guarantee of correctness. Verify every source and paraphrase. Review the included disclaimer and licence before distribution.

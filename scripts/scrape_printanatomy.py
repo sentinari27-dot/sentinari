@@ -476,9 +476,9 @@ def main() -> None:
     args = parser.parse_args()
 
     out_dir = Path(args.out)
-    # Check if drive E:\ exists; fallback to D:\Sentinari\data\PrintAnatomy if not
+    # Check if drive E:\ exists; fallback to E:\Sentinari\data\PrintAnatomy if not
     if not out_dir.parent.exists():
-        fallback = Path(r"D:\Sentinari\data\PrintAnatomy")
+        fallback = Path(r"E:\Sentinari\data\PrintAnatomy")
         print(f"[WARN] Target {out_dir} not available, falling back to {fallback}")
         out_dir = fallback
 
@@ -527,12 +527,12 @@ def main() -> None:
 
         # Check for existing Apert syndrome STL on D: if processing apert-syndrome
         local_stl_path = None
-        if slug == "apert-syndrome" and Path(r"D:\Sentinari\docs\27_Apert syndrome.stl").exists():
+        if slug == "apert-syndrome" and Path(r"E:\Sentinari\docs\27_Apert syndrome.stl").exists():
             target_stl = models_dir / "27_Apert syndrome.stl"
             if not target_stl.exists():
                 print("  [COPY] Copying already-downloaded Apert syndrome STL to destination...")
                 import shutil
-                shutil.copyfile(r"D:\Sentinari\docs\27_Apert syndrome.stl", target_stl)
+                shutil.copyfile(r"E:\Sentinari\docs\27_Apert syndrome.stl", target_stl)
             local_stl_path = target_stl
             item["local_stl"] = f"models/{target_stl.name}"
 

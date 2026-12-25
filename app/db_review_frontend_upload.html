@@ -1,0 +1,65 @@
+## If needed Drop this minimal form/handler into your UI so clicking "Run Double-Blind Peer Review" uploads the PDF and triggers the browser download:
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0;">
+  <input type="file" id="manuscriptPdfInput" accept="application/pdf" />
+  <input type="text" id="manuscriptRefInput" placeholder="Ref # (e.g. pages 446-453)" />
+  <button type="button" onclick="submitPeerReview('/api/peer-review/evaluate-pdf', 'sentinari_double_blind_peer_review.pdf', this)" style="background:#2563eb;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:700;cursor:pointer;">
+    Download 4-Sheet PDF
+  </button>
+  <button type="button" onclick="submitPeerReview('/api/peer-review/evaluate-bundle.zip', 'sentinari_peer_review_package.zip', this)" style="background:#059669;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:700;cursor:pointer;">
+    Download PDF + Excel (.zip)
+  </button>
+</div>
+
+<script>
+async function submitPeerReview(endpoint, filename, btn) {
+  const fileEl = document.getElementById('manuscriptPdfInput');
+  const refEl = document.getElementById('manuscriptRefInput');
+  if (!fileEl?.files?.length) {
+    alert('Please select a manuscript PDF first.');
+    return;
+  }
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Gemma Evaluating 36 Vectors...';
+
+  try {
+    const fd = new FormData();
+    fd.append('file', fileEl.files[0]);
+    fd.append('reference_number', refEl?.value || 'BLIND-REF-001');
+
+    const resp = await fetch(endpoint, { method: 'POST', body: fd });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.detail || 'Peer review evaluation failed.');
+    }
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+

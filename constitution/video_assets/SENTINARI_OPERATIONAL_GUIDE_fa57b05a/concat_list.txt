@@ -1,0 +1,8 @@
+file 'E:/sentinari/constitution/video_assets/SENTINARI_OPERATIONAL_GUIDE_fa57b05a/scene_01_segment.mp4'
+file 'E:/sentinari/constitution/video_assets/SENTINARI_OPERATIONAL_GUIDE_fa57b05a/scene_02_segment.mp4'
+file 'E:/sentinari/constitution/video_assets/SENTINARI_OPERATIONAL_GUIDE_fa57b05a/scene_03_segment.mp4'
+file 'E:/sentinari/constitution/video_assets/SENTINARI_OPERATIONAL_GUIDE_fa57b05a/scene_04_segment.mp4'
+file 'E:/sentinari/constitution/video_assets/SENTINARI_OPERATIONAL_GUIDE_fa57b05a/scene_05_segment.mp4'
+file 'E:/sentinari/constitution/video_assets/SENTINARI_OPERATIONAL_GUIDE_fa57b05a/scene_06_segment.mp4'
+file 'E:/sentinari/constitution/video_assets/SENTINARI_OPERATIONAL_GUIDE_fa57b05a/scene_07_segment.mp4'
+file 'E:/sentinari/constitution/video_assets/SENTINARI_OPERATIONAL_GUIDE_fa57b05a/scene_08_segment.mp4'

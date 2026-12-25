@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: sentinari
       POSTGRES_USER: sentinari_user
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-sentinari_secret_change_me}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the local .env file}
     ports:
       - "5432:5432"
     volumes:
@@ -30,7 +30,7 @@ services:
       sentinari-db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://sentinari_user:${DB_PASSWORD:-sentinari_secret_change_me}@sentinari-db:5432/sentinari
+      DATABASE_URL: postgresql://sentinari_user:${DB_PASSWORD:?Set DB_PASSWORD in the local .env file}@sentinari-db:5432/sentinari
       GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-seninari}
       PORT: 8099
     ports:

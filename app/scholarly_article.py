@@ -10,8 +10,10 @@ from typing import Any
 
 from .assessment_math import DIMENSIONS, evaluate_pattern_matrix
 from .pattern_report import _load_fields
+from .apa7 import replace_numeric_citation_links
 from .pattern_store import _connect as _store_connect, ensure_pattern_store, get_pattern, get_pattern_graph
 from .publication_layout import COVER_FIT_SCRIPT, PRINT_PAGINATION_CSS, build_front_matter_lists, wepener_logo_data_uri
+from .publication_media import render_media_block, select_publication_media
 from .rd_paper import (
     _format_apa_ref_html,
     _format_prose_with_inline_citations,
@@ -20,6 +22,10 @@ from .rd_paper import (
     _rd_source_limit,
 )
 from .zenodo_export import _clean_reference, _is_malformed_reference, _is_sentinel_corpus_reference, get_article_doi
+try:
+    from .victus_publication_gate import evaluate_and_stamp_publication
+except ImportError:  # pragma: no cover
+    from victus_publication_gate import evaluate_and_stamp_publication  # type: ignore[no-redef]
 
 
 def _synthesize_article_manuscript(
@@ -168,14 +174,37 @@ def get_or_generate_scholarly_article(pattern_id: int, force: bool = False) -> d
     )
 
     manuscript = _synthesize_article_manuscript(pattern, field_pretty, source_records)
+    article_sections = [
+        (idx, str(theme.get("title") or f"Theme {idx}"))
+        for idx, theme in enumerate(manuscript.get("themes") or [], start=1)
+    ]
+    media = select_publication_media(
+        source_records=source_records,
+        bibliography=bibliography,
+        title=str(manuscript["plan"].get("article_title") or pattern.get("title") or ""),
+        sections=article_sections,
+        mode="article",
+    )
     article_data = {
         "pattern_id": int(pattern_id),
         "fields": field_pretty,
         "manuscript": manuscript,
         "bibliography": bibliography,
+        "media": media,
         "matrix_evaluation": evaluation,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
     }
+
+    _body = render_scholarly_article_html(article_data, include_stamp=False)
+    _stamp = evaluate_and_stamp_publication(
+        artifact_id=str(pattern_id),
+        artifact_type="JOURNAL_ARTICLE",
+        title=str(manuscript["plan"].get("article_title") or pattern.get("title") or ""),
+        body_text=_body,
+        citation_count=len(bibliography),
+        domain="GLOBAL",
+    )
+    article_data["victus_stamp"] = _stamp
 
     with _store_connect() as conn:
         conn.execute(
@@ -292,9 +321,14 @@ def _prune_and_renumber_article(
     return updated_body, clean_bib
 
 
-def render_scholarly_article_html(article: dict[str, Any]) -> str:
+def render_scholarly_article_html(article: dict[str, Any], include_stamp: bool = True) -> str:
     """Render full ~30-page journal article with Cover Page, Index, List of Figures/Tables, and Bibliography."""
     e = _html.escape
+    stamp_footer = ""
+    if include_stamp:
+        stamp = (article.get("victus_stamp") or {})
+        if isinstance(stamp, dict) and stamp.get("stamp_banner"):
+            stamp_footer = f"<footer class='victus-stamp' style='margin-top:24px;padding:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#0f172a;'>{stamp['stamp_banner']}</footer>"
     pid = int(article["pattern_id"])
     plan = article["manuscript"]["plan"]
     themes = article["manuscript"]["themes"]
@@ -302,6 +336,13 @@ def render_scholarly_article_html(article: dict[str, Any]) -> str:
     bib = article.get("bibliography") or []
     max_cite = len(bib)
     ev = article.get("matrix_evaluation") or {}
+    media_items = article.get("media") or []
+    media_by_section: dict[int, list[dict[str, Any]]] = {}
+    for item in media_items:
+        try:
+            media_by_section.setdefault(int(item.get("section") or 0), []).append(item)
+        except Exception:
+            continue
 
     sections_toc: list[dict[str, Any]] = [
         {"id": "sec-1", "number": "1", "title": "Introduction & Research Context", "subsections": []},
@@ -312,9 +353,11 @@ def render_scholarly_article_html(article: dict[str, Any]) -> str:
     ]
     tables_list: list[dict[str, str]] = []
 
+    fig_count = 1
+    tbl_count = 0
     body_blocks: list[str] = []
     sec_num = 3
-    for theme in themes:
+    for theme_idx, theme in enumerate(themes, start=1):
         sec_id = f"sec-{sec_num}"
         subs_toc = []
         sub_html_parts = []
@@ -331,7 +374,8 @@ def render_scholarly_article_html(article: dict[str, Any]) -> str:
         tbl_html = ""
         comp_rows = theme.get("comparative_table") or []
         if comp_rows:
-            tbl_id = f"tbl-{len(tables_list) + 1}"
+            tbl_count += 1
+            tbl_id = f"tbl-{tbl_count}"
             tbl_caption = f"Comparative Synthesis Matrix — {theme.get('title', '')}"
             tables_list.append({"id": tbl_id, "caption": tbl_caption})
             rows_str = "".join(
@@ -345,6 +389,7 @@ def render_scholarly_article_html(article: dict[str, Any]) -> str:
             )
             tbl_html = (
                 f"<div class='pub-table-wrap' id='{tbl_id}'>"
+                f"<div class='pub-caption pub-caption-top'><b>Table {tbl_count}:</b> {e(tbl_caption)}</div>"
                 f"<table class='data-table'>"
                 f"<thead><tr>"
                 f"<th style='width:20%;'>Analytical Dimension</th>"
@@ -354,9 +399,28 @@ def render_scholarly_article_html(article: dict[str, Any]) -> str:
                 f"</tr></thead>"
                 f"<tbody>{rows_str}</tbody>"
                 f"</table>"
-                f"<div class='pub-caption'>Table {len(tables_list)}: {e(tbl_caption)}</div>"
                 f"</div>"
             )
+
+        media_parts: list[str] = []
+        for item in media_by_section.get(theme_idx, []):
+            if str(item.get("kind")) == "image":
+                fig_count += 1
+                block = render_media_block(item, fig_count)
+                if block:
+                    figures_list.append({"id": f"fig-{fig_count}", "caption": str(item.get("caption") or "")})
+                    media_parts.append(block)
+                else:
+                    fig_count -= 1
+            else:
+                tbl_count += 1
+                block = render_media_block(item, tbl_count)
+                if block:
+                    tables_list.append({"id": f"tbl-{tbl_count}", "caption": str(item.get("caption") or "")})
+                    media_parts.append(block)
+                else:
+                    tbl_count -= 1
+        media_html = "".join(media_parts)
 
         sections_toc.append({
             "id": sec_id,
@@ -371,9 +435,53 @@ def render_scholarly_article_html(article: dict[str, Any]) -> str:
             f"<div style='white-space:pre-wrap;text-align:justify;'>{overview_html}</div>"
             f"{''.join(sub_html_parts)}"
             f"{tbl_html}"
+            f"{media_html}"
             f"</section>"
         )
         sec_num += 1
+
+    leftover_media = [
+        item
+        for sec_num_key, items in media_by_section.items()
+        if sec_num_key < 1 or sec_num_key > len(themes)
+        for item in items
+    ]
+    if leftover_media:
+        extra_parts: list[str] = []
+        for item in leftover_media:
+            if str(item.get("kind")) == "image":
+                fig_count += 1
+                block = render_media_block(item, fig_count)
+                if block:
+                    figures_list.append({"id": f"fig-{fig_count}", "caption": str(item.get("caption") or "")})
+                    extra_parts.append(block)
+                else:
+                    fig_count -= 1
+            else:
+                tbl_count += 1
+                block = render_media_block(item, tbl_count)
+                if block:
+                    tables_list.append({"id": f"tbl-{tbl_count}", "caption": str(item.get("caption") or "")})
+                    extra_parts.append(block)
+                else:
+                    tbl_count -= 1
+        if extra_parts:
+            extra_id = f"sec-{sec_num}"
+            sections_toc.append(
+                {
+                    "id": extra_id,
+                    "number": str(sec_num),
+                    "title": "Figures and Tables from Cited Sources",
+                    "subsections": [],
+                }
+            )
+            body_blocks.append(
+                f"<section class='chapter-start' id='{extra_id}'>"
+                f"<h2>{sec_num}. Figures &amp; Tables from Cited Sources</h2>"
+                f"{''.join(extra_parts)}"
+                f"</section>"
+            )
+            sec_num += 1
 
     closing_titles = [
         ("Cross-Domain Synthesis & Theoretical Implications", f"sec-{sec_num}"),
@@ -428,8 +536,9 @@ def render_scholarly_article_html(article: dict[str, Any]) -> str:
       <h2>2. Cross-Domain Corpus Methodology</h2>
       <div style="white-space:pre-wrap;text-align:justify;">{meth_html}</div>
       <div class="pub-figure" id="fig-1">
+        <div class="pub-caption pub-caption-top"><b>Figure 1:</b> Cross-Domain Knowledge Synthesis &amp; Domain Distribution Profile</div>
         {fig1_svg}
-        <div class="pub-caption">Figure 1: Cross-Domain Knowledge Synthesis &amp; Domain Distribution Profile.</div>
+        <div class="pub-source">Source: Sentinari pattern matrix evaluation (own analysis).</div>
       </div>
     </section>
     {''.join(body_blocks)}
@@ -450,8 +559,8 @@ def render_scholarly_article_html(article: dict[str, Any]) -> str:
 
     main_sections_html, pruned_bib = _prune_and_renumber_article(main_sections_html, bib)
     bib_html = "".join(
-        f"<div id='bib-item-{idx}' style='margin-bottom:10px;padding-left:28px;text-indent:-28px;font-size:10.5pt;'>"
-        f"<b>[{idx}]</b> {_format_apa_ref_html(str(b.get('full_reference') or ''), str(b.get('source_url') or ''))}</div>"
+        f"<div id='bib-item-{int(b.get('_citation_num') or idx)}' style='margin-bottom:10px;padding-left:28px;text-indent:-28px;font-size:10.5pt;'>"
+        f"{_format_apa_ref_html(str(b.get('full_reference') or ''), str(b.get('source_url') or ''))}</div>"
         for idx, b in enumerate(pruned_bib, start=1)
     )
     logo_uri = wepener_logo_data_uri()
@@ -459,7 +568,7 @@ def render_scholarly_article_html(article: dict[str, Any]) -> str:
     doi = get_article_doi(pid)
     doi_html = f"<br><b>DOI:</b> {e(doi)}" if doi else ""
 
-    return f"""<!doctype html>
+    html = f"""<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -547,5 +656,7 @@ def render_scholarly_article_html(article: dict[str, Any]) -> str:
   }}
   </script>
   {COVER_FIT_SCRIPT}
+{stamp_footer}
 </body>
 </html>"""
+    return replace_numeric_citation_links(html, pruned_bib)

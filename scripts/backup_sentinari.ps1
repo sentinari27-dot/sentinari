@@ -15,7 +15,7 @@
 #
 # Run:  powershell.exe -NoProfile -ExecutionPolicy Bypass -File Scripts\backup_sentinari.ps1
 # Nightly (owner may schedule):
-#   schtasks /Create /TN "Sentinari Backup" /SC DAILY /ST 03:00 /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\inpirari\Sentinari\Scripts\backup_sentinari.ps1"
+#   schtasks /Create /TN "Sentinari Backup" /SC DAILY /ST 03:00 /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File E:\sentinari\Scripts\backup_sentinari.ps1"
 # ASCII only. Never touches the live files (read-only source).
 # ============================================================
 param(

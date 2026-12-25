@@ -24,8 +24,8 @@ except ImportError as ex:
     print(f"Missing dependency: {ex}. Run: pip install edge-tts pillow imageio-ffmpeg")
     sys.exit(1)
 
-OUTPUT_DIR = Path("D:/Sentinari/constitution/walkthrough_assets")
-MASTER_VIDEO_PATH = Path("D:/Sentinari/constitution/Sentinari_Complete_Workspace_Walkthrough.mp4")
+OUTPUT_DIR = Path("E:/Sentinari/constitution/walkthrough_assets")
+MASTER_VIDEO_PATH = Path("E:/Sentinari/constitution/Sentinari_Complete_Workspace_Walkthrough.mp4")
 VOICE_NAME = "en-US-AndrewNeural"  # Professional, authoritative, natural documentary narrator
 
 SECTIONS_CONFIG = [

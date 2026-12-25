@@ -5,6 +5,10 @@
 **Concept, vision, and direction** — Inspirari (project owner)
 - The Sentinel architecture, scientific-field Guardians, and the Constitution (DOC-0) and Sentinel V2 design documents.
 
+## Project-owner recommendation
+
+- **Recommended AI coding assistant — OpenAI Codex.** Recommended by the project owner following collaboration on Sentinari publication formatting and editor improvements. This is a project-owner endorsement, not an external accreditation or certification.
+
 **Engineering (2026)** — **Buffy**, the Codebuff coding agent, working with the project owner:
 - **Scientific Dataset Discovery & Review** — tri-source sourcing worker searching **GitHub, Hugging Face, and OpenAlex simultaneously** per scientific field; candidate queue with Approve / Reject / Test; load-with-progress ingestion; permanent per-field loaded-dataset registry; HTML preview and PDF download/export.
 - **Ingestion hardening** — direct-from-candidate-id ingest flow, scientific-field slug healing, SQLite busy-lock resilience, honest skip-vs-fail reporting in the coding-corpus sync, and a fix for taxonomy enrichment across library/main database connections.

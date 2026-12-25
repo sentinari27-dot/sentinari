@@ -4,7 +4,7 @@ Add route aliases for /ui/threats.html, /threats, etc. in app/main.py
 
 from pathlib import Path
 
-MAIN_PY = Path(r"D:\Sentinari\app\main.py")
+MAIN_PY = Path(r"E:\Sentinari\app\main.py")
 
 def patch_routes():
     text = MAIN_PY.read_text(encoding="utf-8")

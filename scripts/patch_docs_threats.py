@@ -4,7 +4,7 @@ Patch navigation links in docs/threats.html for GitHub Pages
 
 from pathlib import Path
 
-THREATS_DOC = Path(r"D:\Sentinari\docs\threats.html")
+THREATS_DOC = Path(r"E:\Sentinari\docs\threats.html")
 
 def patch_threats():
     text = THREATS_DOC.read_text(encoding="utf-8")

@@ -3,6 +3,7 @@ setlocal
 set "ROOT=%~dp0"
 set "SERVER=%ROOT%llama_server\llama-server.exe"
 set "CHAT_MODEL=%ROOT%Gemma\gemma-4-12B-it-qat-q4_0-gguf\gemma-4-12b-it-qat-q4_0.gguf"
+set "MMPROJ=%ROOT%Gemma\local\mmproj-gemma-4-12b-it-qat-q4_0.gguf"
 set "EMBED_MODEL=%ROOT%Gemma\Qwen3-Embedding-0.6B-Q8_0.gguf"
 
 if not exist "%SERVER%" (
@@ -11,6 +12,10 @@ if not exist "%SERVER%" (
 )
 if not exist "%CHAT_MODEL%" (
     echo Gemma GGUF not found: %CHAT_MODEL%
+    exit /b 1
+)
+if not exist "%MMPROJ%" (
+    echo Gemma vision projector not found: %MMPROJ%
     exit /b 1
 )
 if not exist "%EMBED_MODEL%" (
@@ -35,7 +40,7 @@ if not errorlevel 1 (
 powershell -NoProfile -ExecutionPolicy Bypass -Command "if (Get-NetTCPConnection -LocalPort 8101 -State Listen -ErrorAction SilentlyContinue) { exit 0 }; exit 1"
 if errorlevel 1 (
     echo Starting Gemma 4 chat server on port 8101...
-    start "Sentinari Gemma 4 Chat" /min "%SERVER%" -m "%CHAT_MODEL%" --host 127.0.0.1 --port 8101 -ngl 99 -c 49152 -np 2 -kvu -fa on -ctk q8_0 -ctv q8_0 --reasoning off
+    start "Sentinari Gemma 4 Chat" /min "%SERVER%" -m "%CHAT_MODEL%" --mmproj "%MMPROJ%" --host 127.0.0.1 --port 8101 -ngl 99 -c 24576 -np 1 -kvu -fa on -ctk q8_0 -ctv q8_0 --reasoning off
 ) else (
     echo Gemma chat port 8101 is occupied; waiting for its health check.
 )

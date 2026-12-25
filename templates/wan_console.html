@@ -608,9 +608,22 @@
           </div>
           <div class="header-actions">
             <button id="btnQuickRecord" class="cyan" title="Instant WebM recording directly in your browser">⚡ Quick Record (Browser WebM)</button>
+            <button id="btnRecordDesktop" class="cyan" title="Choose Entire screen in the browser share picker">🖥 Record Entire Desktop</button>
+            <input type="file" id="videoUploadInput" accept="video/mp4,video/webm,video/quicktime,.m4v" hidden>
+            <button id="btnUploadVideo" class="cyan" type="button">📁 Upload Existing Video</button>
             <button id="btnRenderMp4" class="emerald" title="Server-side Full HD 1080p MP4 render via local FFmpeg">🎬 Render 1080p MP4</button>
           </div>
         </header>
+
+        <section class="panel" style="margin:12px 0 18px;">
+          <div class="panel-head">
+            <h2><span>💾</span> Video Library & Storage</h2>
+            <button type="button" class="secondary" id="refreshVideoStorage">Refresh</button>
+          </div>
+          <div id="videoStoragePath" class="hint">Loading video storage location…</div>
+          <div id="desktopRecordStatus" class="status-msg" style="margin-top:8px;">Choose “Record Entire Desktop” and select Entire screen in the browser picker.</div>
+          <div id="videoStorageList" class="hint" style="margin-top:8px;">Loading saved videos…</div>
+        </section>
 
         <div class="studio-grid">
           <!-- LEFT COLUMN: Workspace Selector & Scene Editor -->
@@ -1940,6 +1953,19 @@
     // ------------------------------------------------------------------------
     // QUICK CLIENT-SIDE WEBM/MP4 BROWSER RECORDING
     // ------------------------------------------------------------------------
+    async function saveRecordedVideo(blob, filename) {
+      const status = byId('desktopRecordStatus');
+      const form = new FormData();
+      form.append('file', blob, filename);
+      status.textContent = `Saving ${filename} to the Sentinari video folder…`;
+      const response = await fetch('/api/playground/video/upload', { method: 'POST', body: form });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.detail || 'Video upload failed.');
+      status.textContent = `Saved ${data.filename} • ${data.storage_path}`;
+      await refreshVideoStorage();
+      return data;
+    }
+
     async function startQuickBrowserRecord() {
       if (mediaRecorder && mediaRecorder.state === 'recording') {
         mediaRecorder.stop();
@@ -1960,8 +1986,13 @@
           if (e.data.size > 0) recordedChunks.push(e.data);
         };
 
-        mediaRecorder.onstop = () => {
+        mediaRecorder.onstop = async () => {
           const blob = new Blob(recordedChunks, { type: 'video/webm' });
+          try {
+            await saveRecordedVideo(blob, `workspace_tour_${Date.now()}.webm`);
+          } catch (err) {
+            byId('desktopRecordStatus').textContent = `Recording finished but could not be saved: ${err.message}`;
+          }
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.style.display = 'none';
@@ -1978,6 +2009,95 @@
         alert('MediaRecorder is not supported in this browser: ' + err.message);
       }
     }
+
+    let desktopRecorder = null;
+    let desktopStream = null;
+    let desktopChunks = [];
+
+    async function toggleDesktopRecording() {
+      const button = byId('btnRecordDesktop');
+      if (desktopRecorder && desktopRecorder.state === 'recording') {
+        desktopRecorder.stop();
+        button.disabled = true;
+        button.textContent = '⏳ Saving desktop recording…';
+        return;
+      }
+      if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) {
+        byId('desktopRecordStatus').textContent = 'Desktop recording requires a browser with screen capture and MediaRecorder support.';
+        return;
+      }
+      try {
+        desktopStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: { ideal: 30 }, displaySurface: 'monitor' },
+          audio: true,
+          preferCurrentTab: false
+        });
+        const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+          .find((type) => MediaRecorder.isTypeSupported(type));
+        desktopChunks = [];
+        desktopRecorder = new MediaRecorder(desktopStream, mimeType ? { mimeType } : undefined);
+        desktopRecorder.ondataavailable = (event) => {
+          if (event.data?.size) desktopChunks.push(event.data);
+        };
+        desktopRecorder.onstop = async () => {
+          const blob = new Blob(desktopChunks, { type: desktopRecorder.mimeType || 'video/webm' });
+          try {
+            await saveRecordedVideo(blob, `desktop_recording_${Date.now()}.webm`);
+          } catch (err) {
+            byId('desktopRecordStatus').textContent = `Recording finished but could not be saved: ${err.message}`;
+          } finally {
+            desktopStream?.getTracks().forEach((track) => track.stop());
+            desktopStream = null;
+            button.disabled = false;
+            button.textContent = '🖥 Record Entire Desktop';
+          }
+        };
+        desktopStream.getVideoTracks()[0]?.addEventListener('ended', () => {
+          if (desktopRecorder?.state === 'recording') desktopRecorder.stop();
+        }, { once: true });
+        desktopRecorder.start(1000);
+        button.textContent = '⏹ Stop Desktop Recording';
+        byId('desktopRecordStatus').textContent = 'Recording. In the browser picker, choose Entire screen to capture all monitors/desktop content.';
+      } catch (err) {
+        byId('desktopRecordStatus').textContent = `Screen capture was not started: ${err.message}`;
+      }
+    }
+
+    async function refreshVideoStorage() {
+      try {
+        const response = await fetch('/api/playground/video/storage');
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.detail || 'Could not load video storage.');
+        byId('videoStoragePath').textContent = `Storage folder: ${data.storage_path}`;
+        const list = byId('videoStorageList');
+        list.innerHTML = data.videos.length ? data.videos.map((item) =>
+          `<div style="display:inline-flex;gap:8px;align-items:center;margin:4px 10px 4px 0;">
+            <a href="${item.file_url}" target="_blank" rel="noopener">${escapeHtml(item.filename)}</a>
+            <span>${(item.size_bytes / 1048576).toFixed(1)} MB</span>
+          </div>`
+        ).join('') : 'No saved videos yet.';
+      } catch (err) {
+        byId('videoStoragePath').textContent = `Video storage unavailable: ${err.message}`;
+      }
+    }
+
+    byId('btnRecordDesktop').addEventListener('click', toggleDesktopRecording);
+    byId('btnUploadVideo').addEventListener('click', () => byId('videoUploadInput').click());
+    byId('videoUploadInput').addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      byId('desktopRecordStatus').textContent = `Uploading ${file.name}…`;
+      try {
+        const data = await saveRecordedVideo(file, file.name);
+        byId('desktopRecordStatus').textContent = `Uploaded ${data.filename} • ${data.storage_path}`;
+      } catch (err) {
+        byId('desktopRecordStatus').textContent = `Upload failed: ${err.message}`;
+      } finally {
+        event.target.value = '';
+      }
+    });
+    byId('refreshVideoStorage').addEventListener('click', refreshVideoStorage);
+    refreshVideoStorage();
 
     // ------------------------------------------------------------------------
     // BROADCAST 1080P MP4 SERVER-SIDE RENDER JOB

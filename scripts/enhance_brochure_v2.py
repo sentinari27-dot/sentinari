@@ -8,9 +8,9 @@ import sys
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-SRC_DOCX = r"D:\Sentinari\docs\Sentinari Brochure V2.docx"
-BACKUP_DOCX = r"D:\Sentinari\docs\Sentinari Brochure V2.pre_review_backup.docx"
-OUT_PDF = r"D:\Sentinari\docs\Sentinari Brochure V2.pdf"
+SRC_DOCX = r"E:\Sentinari\docs\Sentinari Brochure V2.docx"
+BACKUP_DOCX = r"E:\Sentinari\docs\Sentinari Brochure V2.pre_review_backup.docx"
+OUT_PDF = r"E:\Sentinari\docs\Sentinari Brochure V2.pdf"
 
 print("Step 1: Creating backup...")
 shutil.copyfile(SRC_DOCX, BACKUP_DOCX)

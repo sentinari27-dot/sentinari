@@ -2,7 +2,7 @@ import re
 import urllib.request
 from pathlib import Path
 
-onc_text = Path(r"D:\Sentinari\docs\oncology.html").read_text(encoding="utf-8")
+onc_text = Path(r"E:\Sentinari\docs\oncology.html").read_text(encoding="utf-8")
 hrefs = sorted(list(set(re.findall(r'href=["\'](.*?)["\']', onc_text))))
 
 print(f"Testing {len(hrefs)} links from oncology.html against the Bitbucket showcase site:")

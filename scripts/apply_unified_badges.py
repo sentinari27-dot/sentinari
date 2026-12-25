@@ -95,10 +95,10 @@ NEW_CSS = """
 """
 
 TARGET_FILES = [
-    "D:/Sentinari/templates/portal_landing.html",
-    "D:/Sentinari/docs/index.html",
-    "D:/Sentinari/index.html",
-    "D:/Sentinari/showcase_portal/index.html"
+    "E:/Sentinari/templates/portal_landing.html",
+    "E:/Sentinari/docs/index.html",
+    "E:/Sentinari/index.html",
+    "E:/Sentinari/showcase_portal/index.html"
 ]
 
 for p in TARGET_FILES:

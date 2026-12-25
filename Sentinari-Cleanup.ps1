@@ -1,14 +1,14 @@
 <#
   Sentinari-Cleanup.ps1
-  Tidies D:\Sentinari by MOVING clutter into D:\Sentinari_quarantine\<timestamp>\ (nothing is deleted).
+  Tidies E:\Sentinari by MOVING clutter into E:\Sentinari_quarantine\<timestamp>\ (nothing is deleted).
   Default is a DRY RUN that only prints the plan. Add -Apply to actually move.
   Anything whose name is still referenced by live code/launchers is SKIPPED and reported.
   To undo: move the items back from the quarantine folder.
 #>
 param([switch]$Apply)
 
-$Root = "D:\Sentinari"
-$Quar = "D:\Sentinari_quarantine\" + (Get-Date -Format "yyyyMMdd-HHmm")
+$Root = "E:\Sentinari"
+$Quar = "E:\Sentinari_quarantine\" + (Get-Date -Format "yyyyMMdd-HHmm")
 
 # Folders you asked to remove (plus pure caches). Missing ones are ignored.
 $Folders = @("1-Gemini", "typst-fillable", "PDFAcro", "pdfagro", ".pytest_cache", ".vs")

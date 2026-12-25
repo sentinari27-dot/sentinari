@@ -2,7 +2,7 @@ import sqlite3
 import json
 from pathlib import Path
 
-db_path = Path(r"D:\Sentinari\data\sentinari.db")
+db_path = Path(r"E:\Sentinari\data\sentinari.db")
 conn = sqlite3.connect(db_path)
 cur = conn.cursor()
 

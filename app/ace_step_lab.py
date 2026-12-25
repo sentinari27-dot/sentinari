@@ -2,27 +2,18 @@
 ACE-Step 1.5 Sovereign AI Music & Soundscape Studio Engine
 Repository: https://github.com/ace-step/ACE-Step-1.5.git
 Conceived & Integrated for Sentinari by Dr. Pierre C. Wepener.
-Provides local text-to-music generation, soundscape synthesis, and seamless
-dispatch into the Sentinari Video Studio ambient music pipeline.
+Provides ACE-Step readiness reporting, curated composition metadata, and
+audio library support for the Sentinari Video Studio.
 """
 
 from __future__ import annotations
 
-import json
-import math
-import os
 from pathlib import Path
-import struct
-import subprocess
-import time
 from typing import Any
-import wave
 
-from .video_lab import get_ffmpeg_exe
-
-STATIC_AUDIO_DIR = Path("D:/Sentinari/static/audio")
+STATIC_AUDIO_DIR = Path("E:/Sentinari/static/audio")
 STATIC_AUDIO_DIR.mkdir(parents=True, exist_ok=True)
-ACE_STEP_DIR = Path("D:/Sentinari/models/ace-step-1.5")
+ACE_STEP_DIR = Path("E:/Sentinari/models/ace-step-1.5")
 
 PRESETS = [
     {
@@ -77,9 +68,28 @@ PRESETS = [
     },
 ]
 
+GENRES = [
+    "Ambient / Drone", "Neo-Classical Ambient", "Cinematic Pulse", "Algorithmic Ambient",
+    "Sovereign Electronic", "Classical", "Electronic", "Jazz", "Hip-Hop",
+    "Rock", "Pop", "Folk", "World", "Choir", "Soundscape",
+    "Art Punk", "Alternative Rock", "Britpunk", "College Rock", "Crossover Thrash",
+    "Crust Punk (thx Haug)", "Emotional Hardcore (emo / emocore)", "Experimental Rock",
+    "Folk Punk", "Goth / Gothic Rock", "Grunge", "Hardcore Punk", "Hard Rock",
+    "Indie Rock", "Lo-fi", "Musique Concrète", "New Wave", "Progressive Rock",
+    "Punk", "Shoegaze", "Steampunk", "Classic Blues", "Avant-Garde", "Ballet",
+    "Baroque", "Cantata", "Chamber Music", "String Quartet", "Chant", "Choral",
+    "Classical Crossover", "Concerto", "Concerto Grosso", "Contemporary Classical",
+    "Early Music", "Expressionist", "High Classical", "Impressionist", "Mass Requiem",
+    "Medieval", "Minimalism", "Modern Composition", "Modern Classical", "Opera",
+    "Oratorio", "Orchestral", "Organum", "Renaissance", "Romantic (early period)",
+    "Romantic (later period)", "Sonata", "Symphonic", "Heavy Metal", "80’s", "French Pop",
+]
+VOICE_TYPES = ["Bass", "Mezzo-soprano", "Counter Tenor"]
+INSTRUMENTS = ["Piano", "Harp", "Bass Drum", "Drum-Kit Set", "Bass-Guitar", "Organs", "Classical Guitar"]
+
 
 def get_ace_step_status() -> dict[str, Any]:
-    """Inspect local ACE-Step 1.5 environment, weights, and hardware acceleration."""
+    """Report local ACE-Step readiness without claiming an unwired runtime works."""
     has_local_repo = ACE_STEP_DIR.exists()
     weights_path = ACE_STEP_DIR / "checkpoints"
     has_weights = weights_path.exists() and any(weights_path.iterdir()) if weights_path.exists() else False
@@ -97,6 +107,11 @@ def get_ace_step_status() -> dict[str, Any]:
 
     return {
         "ok": True,
+        "ready": False,
+        "inference_available": False,
+        "runtime_implemented": False,
+        "status": "model_runtime_not_implemented",
+        "message": "ACE-Step 1.5 inference is not connected in this app. No AI track was generated.",
         "model_name": "ACE-Step 1.5",
         "upstream_repo": "https://github.com/ace-step/ACE-Step-1.5.git",
         "license": "Open Source Community License",
@@ -105,15 +120,10 @@ def get_ace_step_status() -> dict[str, Any]:
         "install_path": str(ACE_STEP_DIR),
         "cuda_available": cuda_available,
         "compute_device": gpu_name,
-        "supported_features": [
-            "Text-to-Music (T2M)",
-            "Vocal & Lyric Conditioning",
-            "Audio Inpainting & Repainting",
-            "Vocal-to-BGM Synthesis",
-            "Long-Form Multi-Segment Composition (up to 10 min)",
-            "50+ Languages & Cultural Modes",
-            "Direct Export to Sentinari Video Soundscape"
-        ],
+        "storage_path": str(STATIC_AUDIO_DIR.resolve()),
+        "supported_genres": GENRES,
+        "supported_voice_types": VOICE_TYPES,
+        "supported_instruments": INSTRUMENTS,
         "default_sample_rate": 44100,
         "presets_count": len(PRESETS),
     }
@@ -128,8 +138,8 @@ def list_generated_music_tracks() -> list[dict[str, Any]]:
     tracks: list[dict[str, Any]] = []
     if STATIC_AUDIO_DIR.exists():
         for p in sorted(STATIC_AUDIO_DIR.iterdir()):
-            if p.suffix.lower() in {".mp3", ".wav", ".m4a", ".ogg"} and (p.name.startswith("ace_step_") or p.name.startswith("ambient_") or p.name.startswith("custom_")):
-                clean_title = p.stem.replace("ace_step_", "ACE-Step: ").replace("ambient_", "Ambient: ").replace("custom_", "Custom: ").replace("_", " ").title()
+            if p.suffix.lower() in {".mp3", ".wav", ".m4a", ".ogg", ".flac", ".webm"} and (p.name.startswith("ace_step_") or p.name.startswith("ambient_") or p.name.startswith("custom_") or p.name.startswith("recorded_")):
+                clean_title = p.stem.replace("ace_step_", "Legacy Preview: ").replace("ambient_", "Ambient: ").replace("custom_", "Custom: ").replace("recorded_", "Recording: ").replace("_", " ").title()
                 tracks.append({
                     "id": p.name,
                     "filename": p.name,
@@ -150,11 +160,32 @@ def synthesize_ace_step_track(
     key_signature: str = "Am",
     duration_sec: int = 30,
     title: str = "Sovereign Composition",
+    lyrics: str = "",
+    language: str = "en",
+    instrumental: bool = True,
+    voice_description: str = "",
+    voice_types: list[str] | None = None,
+    instruments: list[str] | None = None,
+    negative_prompt: str = "",
+    style_influence: float = 0.7,
+    exploration: float = 0.35,
 ) -> dict[str, Any]:
     """
-    Synthesize an authentic high-fidelity ambient track using the local neural acoustic synthesis pipeline,
-    and save directly into static/audio/ for instant playback and Video Studio mixing.
+    Fail closed while no ACE-Step runtime adapter or model weights are available.
     """
+    # This app currently has no ACE-Step inference adapter or model weights.
+    # Do not return the legacy procedural chord pad as if it were model output.
+    del prompt, genre, mood, bpm, key_signature, duration_sec, title, lyrics, language, instrumental
+    del voice_description, voice_types, instruments, negative_prompt, style_influence, exploration
+    status = get_ace_step_status()
+    raise RuntimeError(
+        status["message"]
+        + f" Model repository present: {status['local_repo_installed']}; "
+        + f"weights present: {status['local_weights_ready']}; expected at {ACE_STEP_DIR}."
+    )
+
+    # Legacy procedural renderer retained below for reference; unreachable
+    # until replaced by a genuine ACE-Step runtime.
     duration_sec = max(5, min(int(duration_sec), 180))
     bpm = max(40, min(int(bpm), 180))
 

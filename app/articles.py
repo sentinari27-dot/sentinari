@@ -1,0 +1,230 @@
+"""Shared print pagination, TOC/Index, List of Figures/Tables, and PDF rendering."""
+
+from __future__ import annotations
+
+import html as _html
+import os
+import re
+import subprocess
+import tempfile
+from typing import Any
+
+PRINT_PAGINATION_CSS = """
+@page {
+  size: A4;
+  margin: 24mm 20mm 24mm 20mm;
+  @top-center {
+    content: string(doc-title);
+    font-family: "Georgia", serif;
+    font-size: 9pt;
+    color: #64748b;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Segoe UI", sans-serif;
+    font-size: 9pt;
+    color: #475569;
+  }
+}
+@page :first {
+  @top-center { content: none; }
+  @bottom-right { content: none; }
+}
+body {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: #1e293b;
+  line-height: 1.75;
+  font-size: 11.5pt;
+  margin: 0;
+  background: #f8fafc;
+}
+.pub-wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  background: #ffffff;
+  padding: 40px 48px;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+}
+.cover-page {
+  min-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-bottom: 2px solid #0f172a;
+  padding-bottom: 32px;
+  page-break-after: always;
+  break-after: page;
+}
+.front-matter-page {
+  page-break-after: always;
+  break-after: page;
+}
+.chapter-start {
+  page-break-before: always;
+  break-before: page;
+}
+.pub-title {
+  string-set: doc-title content();
+  font-size: 26pt;
+  line-height: 1.25;
+  color: #0f172a;
+  margin: 16px 0;
+}
+.toc-row {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px dotted #cbd5e1;
+  padding: 5px 0;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 10.5pt;
+}
+.toc-row.sub {
+  padding-left: 20px;
+  font-size: 10pt;
+  color: #475569;
+}
+.pub-figure, .pub-table-wrap {
+  margin: 22px 0;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.pub-caption {
+  font-family: "Segoe UI", sans-serif;
+  font-size: 9.5pt;
+  font-weight: 700;
+  color: #334155;
+  margin-top: 8px;
+}
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 9.5pt;
+}
+table.data-table th {
+  background: #0f172a;
+  color: #ffffff;
+  text-align: left;
+  padding: 8px 10px;
+}
+table.data-table td {
+  border-bottom: 1px solid #cbd5e1;
+  padding: 8px 10px;
+  vertical-align: top;
+}
+.top-toolbar {
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 12px 24px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.tool-btn {
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tool-btn.active {
+  background: #4f46e5;
+  border-color: #4f46e5;
+}
+@media print {
+  body { background: #ffffff; }
+  .pub-wrap { max-width: none; padding: 0; box-shadow: none; }
+  .top-toolbar { display: none !important; }
+}
+"""
+
+
+def build_front_matter_lists(
+    sections: list[dict[str, Any]],
+    figures: list[dict[str, str]],
+    tables: list[dict[str, str]],
+) -> str:
+    """Render Index (Table of Contents), List of Figures, and List of Tables."""
+    e = _html.escape
+    toc_items = []
+    for sec in sections:
+        sec_id = e(sec["id"])
+        toc_items.append(
+            f"<div class='toc-row'><a href='#{sec_id}' style='text-decoration:none;color:#0f172a;'>"
+            f"<b>{e(sec['number'])}. {e(sec['title'])}</b></a><span>Section {e(sec['number'])}</span></div>"
+        )
+        for sub in sec.get("subsections", []):
+            sub_id = e(sub["id"])
+            toc_items.append(
+                f"<div class='toc-row sub'><a href='#{sub_id}' style='text-decoration:none;color:#475569;'>"
+                f"{e(sub['number'])} {e(sub['title'])}</a><span>{e(sub['number'])}</span></div>"
+            )
+
+    fig_items = [
+        f"<div class='toc-row'><a href='#{e(f['id'])}' style='text-decoration:none;color:#0f172a;'>"
+        f"<b>Figure {idx}:</b> {e(f['caption'])}</a><span>Fig. {idx}</span></div>"
+        for idx, f in enumerate(figures, start=1)
+    ] or ["<p style='color:#64748b;font-size:10pt;'>No figures generated for this manuscript.</p>"]
+
+    tbl_items = [
+        f"<div class='toc-row'><a href='#{e(t['id'])}' style='text-decoration:none;color:#0f172a;'>"
+        f"<b>Table {idx}:</b> {e(t['caption'])}</a><span>Table {idx}</span></div>"
+        for idx, t in enumerate(tables, start=1)
+    ] or ["<p style='color:#64748b;font-size:10pt;'>No analytical tables generated for this manuscript.</p>"]
+
+    return f"""
+    <div class="front-matter-page" id="index-toc">
+      <h2 style="border-bottom:2px solid #0f172a;padding-bottom:8px;">Index &amp; Table of Contents</h2>
+      {''.join(toc_items)}
+      <h3 style="margin-top:28px;border-bottom:1px solid #cbd5e1;padding-bottom:6px;">List of Figures</h3>
+      {''.join(fig_items)}
+      <h3 style="margin-top:28px;border-bottom:1px solid #cbd5e1;padding-bottom:6px;">List of Tables</h3>
+      {''.join(tbl_items)}
+    </div>
+    """
+
+
+def html_to_pdf_bytes(html_content: str) -> bytes | None:
+    """Compile publication HTML into paginated PDF via local Edge/Chrome headless."""
+    browser_bin = next(
+        (
+            p for p in (
+                r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                "/usr/bin/google-chrome",
+                "/usr/bin/chromium",
+            )
+            if os.path.exists(p)
+        ),
+        None,
+    )
+    if not browser_bin:
+        return None
+    with tempfile.TemporaryDirectory() as tmpdir:
+        html_path = os.path.join(tmpdir, "manuscript.html")
+        pdf_path = os.path.join(tmpdir, "manuscript.pdf")
+        with open(html_path, "w", encoding="utf-8") as fh:
+            fh.write(html_content)
+        file_url = f"file:///{html_path.replace(os.sep, '/')}"
+        res = subprocess.run(
+            [browser_bin, "--headless=new", "--disable-gpu", f"--print-to-pdf={pdf_path}", file_url],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        if res.returncode == 0 and os.path.exists(pdf_path):
+            with open(pdf_path, "rb") as pf:
+                return pf.read()
+    return None

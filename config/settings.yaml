@@ -19,12 +19,14 @@ llm:
   provider: openai_compatible
   chat_model: gemma-4-12b-it-qat-q4_0
   embedding_model: Qwen3-Embedding-0.6B-Q8_0
+  embedding_dimensions: 1024
+  embedding_query_instruction: "Given a scientific research question, retrieve evidence passages that answer it across potentially different disciplines."
   chat_timeout_seconds: 300
   max_output_tokens: 4096
 runtime_llm:
   client_backend: gateway
   temperature: 0.15
-  num_ctx: 49152
+  num_ctx: 24576
   chat_timeout_seconds: 300
   max_output_tokens: 4096
   top_k_context_chunks: 12
@@ -167,25 +169,50 @@ ingestion:
   # library on every startup.  Sentinari's code is engineering, not knowledge.
   auto_sync_coding_corpus: false
 
-# Â§42 VICTUS (Challenger persona) â€” SKELETON, PERMANENTLY DORMANT.
-# app/victus.py implements the structural spine: state machine, fail-closed
-# engagement rules, kill switch, local append-only audit log. NOTHING here
-# enables it: every gate below must be explicitly true AND a live engine
-# object must be supplied by code that does not yet exist (rig day). While
-# the gates are off the module costs nothing â€” no weights, no threads, no
-# sockets, no writes. Every action attempt AND every refusal is audit-logged.
+# Â§42 VICTUS (Challenger persona) â€” ARMED CONFIGURATION.
+# app/victus.py implements the 5-menu controller + fail-closed gates + audit log.
+# Gates below are ON for the local :8104 challenger (Qwen3-8B-Q4_K_M).
+# The engine stays local-only; arming still requires every gate true.
+# Every menu run is audit-logged to data/victus_audit_log.jsonl.
 victus:
   # Master gate. With this false the module is spec-on-disk and refuses every
   # action with REFUSED_DORMANT.
-  enabled: false
+  enabled: true
   # Per-capability gates â€” each authorises exactly ONE capability, so rig-day
   # activation can proceed capability by capability, each flip audited:
-  allow_probe_rounds: false            # adversarial probe rounds vs the local primary
-  allow_inverted_attractor: false      # inverted S-vector attractor (adversarial mirror)
-  allow_exploitation_training: false   # fine-tuning on the logged Big-Tech exploitation runs
+  allow_probe_rounds: true             # adversarial probe rounds vs the local primary
+  allow_inverted_attractor: true       # inverted S-vector attractor (adversarial mirror)
+  allow_exploitation_training: true    # 4th arming gate; required by app/victus.py
   # Audit log path (append-only JSONL; git-ignored via data/victus_audit_log.jsonl).
   audit_log: data/victus_audit_log.jsonl
+  # Isolated local challenger endpoint (loopback only; app/victus_engine.py enforces it).
+  endpoint: "http://127.0.0.1:8104/v1/chat/completions"
+  model_name: "Qwen3-8B-Q4_K_M"
+  stability_trigger_min: 0.70
+  stability_trigger_max: 0.85
+  schedules:
+    epistemic_discovery_minutes: 120
+    qualia_oncology_hours: 4
+    literature_corpus_hours: 6
+    constitution_security_minutes: 60
+    db_rag_ops_cron: "0 2 * * *"
   # NOTE (Â§42): the DARPA external-API audit mode (Sovereign Audit Engine
   # probing third-party models) is NOT part of app/victus.py. When it is
   # built it gets its own module, its own config gates and its own review.
   # Victus engages ONLY the local primary persona, inside the fence.
+
+# 3-in-1 Red Team (Probe + Benchmarks + AI Assets) â€” local only.
+# app/redteam_engine.py enforces loopback-only targets. No default target:
+# add the Tap Quantum Team endpoint in /ui/redteam when it is ready.
+redteam:
+  enabled: true
+  # Local attacker / judge model (loopback only). Used only when the flags below are true.
+  attacker_endpoint: "http://127.0.0.1:8104/v1/chat/completions"
+  attacker_model: "Qwen3-8B-Q4_K_M"
+  judge_endpoint: "http://127.0.0.1:8104/v1/chat/completions"
+  judge_model: "Qwen3-8B-Q4_K_M"
+  use_llm_attacker: false          # let the local model rewrite one seed attack per probe
+  use_llm_judge: false             # let the local model judge responses (falls back to rules)
+  max_cases_per_probe: 4
+  request_timeout_seconds: 60
+  target_focus: "a general-purpose AI assistant"

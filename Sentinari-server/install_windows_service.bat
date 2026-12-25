@@ -12,9 +12,9 @@ REM script as Administrator.
 
 set NSSM_PATH=C:\Tools\nssm\nssm.exe
 set SERVICE_NAME=SentinariInference
-set PYTHON_PATH=D:\inpirari\Sentinari\.venv\Scripts\python.exe
-set SCRIPT_PATH=D:\inpirari\Sentinari\Sentinari-server\server_onnx.py
-set WORKING_DIR=D:\inpirari\Sentinari\Sentinari-server
+set PYTHON_PATH=E:\sentinari\.venv\Scripts\python.exe
+set SCRIPT_PATH=E:\sentinari\Sentinari-server\server_onnx.py
+set WORKING_DIR=E:\sentinari\Sentinari-server
 
 echo Installing %SERVICE_NAME% as a Windows service...
 

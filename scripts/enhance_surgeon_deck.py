@@ -8,7 +8,7 @@ Enhance Surgeon 3D Deck in templates/vision_workspace.html with:
 import re
 from pathlib import Path
 
-WORKSPACE_PATH = Path(r"D:\Sentinari\templates\vision_workspace.html")
+WORKSPACE_PATH = Path(r"E:\Sentinari\templates\vision_workspace.html")
 
 def enhance_deck():
     html = WORKSPACE_PATH.read_text(encoding="utf-8")

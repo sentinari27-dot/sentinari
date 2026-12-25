@@ -14,8 +14,8 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def create_video_job(*, job_type: str, title: str = "") -> dict[str, Any]:
-    job_id = f"vid-{uuid4().hex[:12]}"
+def create_video_job(*, job_type: str, title: str = "", prefix: str = "vid") -> dict[str, Any]:
+    job_id = f"{prefix or 'job'}-{uuid4().hex[:12]}"
     now = _utc_now()
     job = {
         "ok": True,

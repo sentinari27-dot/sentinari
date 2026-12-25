@@ -48,6 +48,19 @@ if not errorlevel 1 (
     exit /b 0
 )
 
+REM ---- VICTUS challenger on 8104 (Qwen3-8B-Q4_K_M) ----
+set "VICTUS_SERVER=%ROOT%llama_server\llama-server.exe"
+set "VICTUS_MODEL=%ROOT%Gemma\victus\Qwen3-8B-Q4_K_M.gguf"
+if exist "%VICTUS_SERVER%" if exist "%VICTUS_MODEL%" (
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "try { [System.Net.WebRequest]::DefaultWebProxy=$null; $r=Invoke-RestMethod -Uri 'http://127.0.0.1:8104/health' -TimeoutSec 2; if ($r.status -eq 'ok') { exit 0 } } catch {}; if (Get-NetTCPConnection -LocalPort 8104 -State Listen -ErrorAction SilentlyContinue) { exit 0 }; exit 1"
+    if errorlevel 1 (
+        echo Starting Victus challenger on port 8104...
+        start "Sentinari-Victus-8104" /MIN "%VICTUS_SERVER%" -m "%VICTUS_MODEL%" --host 127.0.0.1 --port 8104 --ctx-size 8192 --n-gpu-layers 99 --parallel 1 -fa on >> "%ROOT%Logs\llama-server-victus.log" 2>&1
+    ) else (
+        echo Reusing Victus challenger on port 8104.
+    )
+)
+
 REM Start the FastAPI server via the plain entrypoint
 echo Starting Sentinari Core Server...
 start "Sentinari Core" /min cmd /c "cd /d "%ROOT%" && echo Sentinari Core Active && set SENTINARI_SHARED_SKILLS_ROOT=%SENTINARI_SHARED_SKILLS_ROOT% && set OLLAMA_GPU_OVERRIDE=0 && "%PYTHON%" run_smi.py serve >> "%LOG%" 2>&1"

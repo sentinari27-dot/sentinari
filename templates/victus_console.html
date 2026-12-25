@@ -3,137 +3,604 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Victus — Dormant Challenger</title>
+  <title>VICTUS — Constitutional Challenger</title>
   <style>
     :root {
-      --bg: #f5f6f8;
-      --panel: #ffffff;
-      --line: #d8dee8;
-      --text: #151b28;
-      --muted: #667184;
-      --rose: #f8d7dd;
-      --rose-border: #e3b8c2;
-      --green: #15734f;
-      --red: #a33232;
+      --bg: #0b1220;
+      --panel: #111c2f;
+      --panel-2: #16233a;
+      --line: #243449;
+      --line-2: #31465f;
+      --text: #e6edf7;
+      --muted: #93a4bd;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.12);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.12);
+      --red: #f87171;
+      --red-bg: rgba(248, 113, 113, 0.12);
+      --violet: #a78bfa;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); font-family: Segoe UI, Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 600px at 20% -10%, #172a45 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: Segoe UI, system-ui, Arial, sans-serif;
+      min-height: 100vh;
+    }
     header {
-      background: var(--panel); border-bottom: 1px solid var(--line);
-      padding: 16px 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 18px 26px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(11, 18, 32, 0.86);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
-    h1 { margin: 0; font-size: 22px; display: flex; gap: 10px; align-items: center; }
-    a { color: #195bbf; text-decoration: none; }
-    main { max-width: 1100px; margin: 0 auto; padding: 18px; display: grid; gap: 14px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 10px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #1d4ed8, #0ea5e9);
+      color: #fff; font-weight: 800; font-size: 18px;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: 0.4px; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .head-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .state-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      border-radius: 999px; padding: 8px 18px;
+      font-weight: 800; font-size: 14px; letter-spacing: 1.2px;
+      border: 1px solid var(--line-2); background: var(--panel-2); color: var(--muted);
+      text-transform: uppercase;
+    }
+    .state-badge::before {
+      content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+    }
+    .state-badge.armed { color: var(--green); background: var(--green-bg); border-color: rgba(52, 211, 153, 0.4); }
+    .state-badge.dormant { color: var(--amber); background: var(--amber-bg); border-color: rgba(251, 191, 36, 0.4); }
+    .state-badge.killed { color: var(--red); background: var(--red-bg); border-color: rgba(248, 113, 113, 0.45); }
+    a.nav-link {
+      color: var(--accent); text-decoration: none; font-size: 13px;
+      border: 1px solid var(--line-2); padding: 8px 12px; border-radius: 8px;
+    }
+    a.nav-link:hover { background: var(--panel-2); }
+    main { max-width: 1280px; margin: 0 auto; padding: 22px; display: grid; gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
     .card {
-      background: var(--rose); border: 1px solid var(--rose-border); border-radius: 12px; padding: 16px;
+      background: linear-gradient(180deg, var(--panel), #0f1929);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
     }
-    .card h2 { margin: 0 0 8px; font-size: 16px; }
-    .banner {
-      background: var(--panel); border: 1px dashed var(--rose-border); border-radius: 10px;
-      padding: 12px 14px; font-size: 13.5px; color: #5a3a44;
+    .card h2 {
+      margin: 0 0 12px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--muted); font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+    .pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
     .pill {
-      background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-      padding: 10px 12px; display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px;
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0;
     }
-    .pill b { font-weight: 600; color: var(--muted); }
-    .ok { color: var(--green); font-weight: 700; }
-    .off { color: var(--red); font-weight: 700; }
-    .val { text-align: right; overflow-wrap: anywhere; }
-    ul.rules { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; }
-    .status-line { font-size: 12.5px; color: var(--muted); }
+    .pill b { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; }
+    .pill span { font-size: 13.5px; font-weight: 650; overflow-wrap: anywhere; }
+    .ok { color: var(--green); }
+    .off { color: var(--red); }
+    .warn { color: var(--amber); }
+    .dot-on { color: var(--green); }
+    .dot-off { color: var(--red); }
+    .status-line { font-size: 12px; color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: 0; }
+    .menus { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+    .menu {
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .menu-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .menu-num {
+      width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent); font-weight: 800; font-size: 12px;
+    }
+    .menu-title { font-weight: 700; font-size: 14px; flex: 1; }
+    .cadence { color: var(--muted); font-size: 11.5px; }
+    .menu-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .last-run { color: var(--muted); font-size: 11.5px; }
+    button {
+      font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid transparent;
+      padding: 8px 12px; font-weight: 700; font-size: 12.5px; color: #06121f;
+      background: linear-gradient(135deg, #38bdf8, #22d3ee);
+    }
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+    button.ghost { background: transparent; color: var(--text); border-color: var(--line-2); }
+    button.ghost:hover { background: var(--panel-2); }
+    button.danger { background: linear-gradient(135deg, #ef4444, #f97316); color: #fff; }
+    button.small { padding: 5px 9px; font-size: 11.5px; }
+    .kill-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .kill-note { color: var(--muted); font-size: 12.5px; line-height: 1.5; max-width: 740px; }
+    .reports { display: grid; gap: 12px; }
+    .report {
+      background: var(--panel-2); border: 1px solid var(--line); border-left: 4px solid var(--line-2);
+      border-radius: 10px; padding: 12px 14px;
+    }
+    .report.VERIFIED { border-left-color: var(--green); }
+    .report.QUARANTINED { border-left-color: var(--amber); }
+    .report.VETOED { border-left-color: var(--red); }
+    .report-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .verdict { font-size: 11.5px; font-weight: 800; letter-spacing: 0.6px; padding: 3px 8px; border-radius: 999px; }
+    .verdict.VERIFIED { color: var(--green); background: var(--green-bg); }
+    .verdict.QUARANTINED { color: var(--amber); background: var(--amber-bg); }
+    .verdict.VETOED { color: var(--red); background: var(--red-bg); }
+    .report-meta { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+    .report-body { margin-top: 8px; font-size: 13px; line-height: 1.5; }
+    .report-body ul { margin: 4px 0 8px; padding-left: 18px; }
+    .report-body p { margin: 5px 0; }
+    .report-body code { color: var(--violet); font-size: 12px; }
+    pre {
+      margin: 8px 0 0; padding: 10px; border-radius: 8px; background: #060d18;
+      border: 1px solid var(--line); color: #b9c9df; font-size: 11.5px;
+      overflow: auto; max-height: 260px; white-space: pre-wrap; word-break: break-word;
+    }
+    details summary { cursor: pointer; color: var(--accent); font-size: 12px; margin-top: 8px; }
+    .signposts { display: grid; gap: 10px; }
+    .signpost {
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+      padding: 11px 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    }
+    .signpost.off-rule { opacity: 0.55; }
+    .signpost-rule { font-size: 13px; line-height: 1.45; }
+    .signpost-meta { color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .rules { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.65; color: #c8d5e6; }
+    .rules b { color: var(--text); }
+    .empty { color: var(--muted); font-size: 12.5px; font-style: italic; }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 50; max-width: 440px;
+      background: #0f2238; border: 1px solid var(--line-2); color: var(--text);
+      border-radius: 10px; padding: 11px 14px; font-size: 13px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4); display: none;
+    }
+    .toast.show { display: block; }
+    .toast.error { border-color: rgba(248, 113, 113, 0.6); color: #fecaca; }
   </style>
 </head>
 <body>
   <header>
-    <h1>&#128737;&#65039; Victus — Dormant Challenger</h1>
-    <nav><a href="/ui/start">&larr; Launch Menu</a></nav>
+    <div class="brand">
+      <div class="brand-mark">V</div>
+      <div>
+        <h1>VICTUS — Constitutional Challenger</h1>
+        <div class="sub">5-menu adversarial audit console · local only · Article I–VI</div>
+      </div>
+    </div>
+    <div class="head-right">
+      <span class="state-badge" id="stateBadge">LOADING</span>
+      <a class="nav-link" href="/ui/start">&larr; Launch Menu</a>
+    </div>
   </header>
 
   <main>
-    <div class="card">
-      <h2>Doctrine</h2>
-      <div class="banner">
-        This console is <strong>read-only by design</strong>. Victus never arms, probes, or kills from a
-        browser — every gate is fail-closed and arming requires the operator in-process (§42). What you
-        see here is the challenger's honest state: asleep, audited, and refusing everything.
+    <div id="flagBanner" class="card" style="border-color:#f59e0b;margin-bottom:20px;display:none;">
+      <h3 style="color:#fbbf24;">Active Escalation Flags (Awaiting Gemini / Antigravity Clearance)</h3>
+      <div id="openFlagsList"></div>
+    </div>
+    <section class="card" id="healingTimelineCard">
+      <h2>Self-Healing Integrity Timeline <span class="status-line">SHA-256 hash-chained ledger</span></h2>
+      <div id="healingTimeline"></div>
+    </section>
+    <div class="card" style="margin-bottom:20px;">
+      <h3>VICTUS Self-Healing Telemetry &amp; Quality Correlation</h3>
+      <div id="kpiRow" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;"></div>
+      <svg id="victusChart" width="100%" height="170" viewBox="0 0 700 170" style="background:#080b12;border-radius:6px;"></svg>
+    </div>
+    <div class="grid-2">
+      <section class="card">
+        <h2>Live State <span class="status-line" id="refreshedAt"></span></h2>
+        <div class="pills" id="statusPills"></div>
+      </section>
+      <section class="card">
+        <h2>Config Gates (all 4 required)</h2>
+        <div class="pills" id="gatePills"></div>
+        <div class="empty" id="gateNote" style="margin-top:10px;"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Audit Menus <span class="status-line">Tier 1 local checks + Tier 2 on :8104</span></h2>
+      <div class="menus" id="menuGrid"></div>
+    </section>
+
+    <section class="card">
+      <h2>Recent Forensic Reports <span class="status-line" id="reportCount"></span></h2>
+      <div class="reports" id="reportList"></div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Permanent Signposts <span class="status-line">Injected into Gemma's prompts</span></h2>
+        <div class="signposts" id="signpostList"></div>
+      </section>
+      <section class="card">
+        <h2>Engagement Rules (fail-closed)</h2>
+        <ul class="rules" id="rulesList"></ul>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Kill Switch</h2>
+      <div class="kill-row">
+        <div class="kill-note">
+          The kill switch is authoritative. After a kill, every menu run returns REFUSED_KILLED and
+          the scheduler stops. Re-arming needs an owner reset.
+        </div>
+        <button class="danger" id="killBtn">Activate Kill Switch</button>
+        <button class="ghost" id="exportProofBtn" style="margin-left:12px;">Export Integrity Proof</button>
       </div>
-    </div>
-
-    <div class="card">
-      <h2>Live State <span class="status-line" id="refreshedAt"></span></h2>
-      <div class="pills" id="statusPills"></div>
-    </div>
-
-    <div class="card">
-      <h2>Config Gates (all must be explicitly ON — none are)</h2>
-      <div class="pills" id="gatePills"></div>
-    </div>
-
-    <div class="card">
-      <h2>Engagement Rules (fail-closed)</h2>
-      <ul class="rules" id="rulesList"></ul>
-    </div>
+    </section>
   </main>
+
+  <div class="toast" id="toast"></div>
 
   <script>
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s ?? "").replace(/[<>&]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[ch]));
+    const esc = (s) => String(s ?? "").replace(/[<>&"]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[ch]));
+    const pill = (label, value, cls) =>
+      `<div class="pill"><b>${esc(label)}</b><span class="${cls || ""}">${esc(value)}</span></div>`;
 
-    function pill(label, value, cls) {
-      return `<div class="pill"><b>${esc(label)}</b><span class="val ${cls || ""}">${esc(value)}</span></div>`;
+    let dashboard = null;
+    let busy = false;
+    let toastTimer = null;
+
+    function showToast(msg, isError) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.className = `toast show${isError ? " error" : ""}`;
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => { el.className = "toast"; }, 6000);
     }
 
-    const isOff = (v) => v === false || v === "false" || v === 0 || v === "off" || v === "disabled";
+    function fmtTime(value) {
+      if (!value) return "never";
+      const d = new Date(value);
+      return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString();
+    }
 
-    function renderStatus(status) {
-      const pills = [];
-      for (const [key, value] of Object.entries(status || {})) {
-        if (value && typeof value === "object") continue;
-        const label = key.replace(/_/g, " ");
-        pills.push(pill(label, String(value), isOff(value) ? "off" : "ok"));
-      }
-      $("statusPills").innerHTML = pills.join("") || pill("state", "unavailable", "off");
+    function renderState(data) {
+      const state = String(data.state || "DORMANT");
+      const badge = $("stateBadge");
+      badge.textContent = state;
+      badge.className = "state-badge " + state.toLowerCase();
+
+      const lastRuns = data.last_run || {};
+      const roundsUsed = Object.keys(lastRuns).length;
+      const jobs = Array.isArray(data.scheduled_jobs) ? data.scheduled_jobs : [];
+      const pills = [
+        pill("State", state, state === "ARMED" ? "ok" : state === "KILLED" ? "off" : "warn"),
+        pill("Armed", data.armed ? "YES" : "NO", data.armed ? "ok" : "off"),
+        pill("Killed", data.killed ? "YES" : "NO", data.killed ? "off" : "ok"),
+        pill("Engine attached", data.endpoint ? "YES" : "NO", data.endpoint ? "ok" : "off"),
+        pill("Menus run", String(roundsUsed)),
+        pill("Reports", String((data.reports || []).length)),
+        pill("Scheduled jobs", String(jobs.length)),
+        pill("Endpoint", data.endpoint || "not attached", data.endpoint ? "ok" : "off"),
+        pill("Model", data.model || "not attached", data.model ? "ok" : "off"),
+      ];
+      $("statusPills").innerHTML = pills.join("");
+      $("refreshedAt").textContent = "· refreshed " + new Date().toLocaleTimeString();
     }
 
     function renderGates(gates) {
-      const pills = [];
-      const walk = (obj, prefix) => {
-        for (const [key, value] of Object.entries(obj || {})) {
-          if (value && typeof value === "object") { walk(value, `${prefix}${key}.`); continue; }
-          if (typeof value === "boolean" || ["enabled", "allow_", "state"].some((t) => key.toLowerCase().includes(t))) {
-            pills.push(pill(prefix + key.replace(/_/g, " "), value ? "ON" : "OFF", value ? "ok" : "off"));
+      const list = [
+        ["enabled", "Enabled"],
+        ["allow_probe_rounds", "Probe rounds"],
+        ["allow_inverted_attractor", "Inverted attractor"],
+        ["allow_exploitation_training", "Exploitation training"],
+      ];
+      const html = list.map(([key, label]) =>
+        pill(label, gates && gates[key] ? "ON" : "OFF", gates && gates[key] ? "ok" : "off")
+      );
+      $("gatePills").innerHTML = html.join("");
+      const missing = (gates && gates.missing_gates) || [];
+      $("gateNote").textContent = missing.length
+        ? "Closed gates: " + missing.join(", ")
+        : "All four gates are ON.";
+    }
+
+    function renderMenus(data) {
+      const menus = Array.isArray(data.menus) ? data.menus : [];
+      const lastRuns = data.last_run || {};
+      const canRun = data.armed && !data.killed && !busy;
+      $("menuGrid").innerHTML = menus.map((menu, idx) => {
+        const last = lastRuns[menu.id];
+        return `
+          <div class="menu">
+            <div class="menu-top">
+              <span class="menu-num">${idx + 1}</span>
+              <span class="menu-title">${esc(menu.title)}</span>
+            </div>
+            <div class="cadence">${esc(menu.cadence || "")} · <code>${esc(menu.id)}</code></div>
+            <div class="menu-bottom">
+              <span class="last-run">Last run: ${esc(fmtTime(last))}</span>
+              <button data-menu="${esc(menu.id)}" ${canRun ? "" : "disabled"}>Run menu</button>
+            </div>
+          </div>`;
+      }).join("") || '<div class="empty">No menus configured.</div>';
+      document.querySelectorAll("button[data-menu]").forEach((btn) => {
+        btn.addEventListener("click", () => runMenu(btn.dataset.menu, btn));
+      });
+    }
+
+    function renderReports(reports) {
+      const rows = Array.isArray(reports) ? reports : [];
+      $("reportCount").textContent = `${rows.length} shown`;
+      if (!rows.length) {
+        $("reportList").innerHTML = '<div class="empty">No reports yet. Arm Victus and run a menu.</div>';
+        return;
+      }
+      $("reportList").innerHTML = rows.slice(0, 10).map((r) => {
+        const verdict = String(r.verdict || "UNKNOWN").toUpperCase();
+        const findings = Array.isArray(r.adversarial_findings) ? r.adversarial_findings : [];
+        const articles = Array.isArray(r.constitutional_articles) ? r.constitutional_articles : [];
+        let telemetry = "";
+        try { telemetry = JSON.stringify(r.deterministic_telemetry || {}, null, 2); } catch (_) {}
+        if (telemetry.length > 6000) telemetry = telemetry.slice(0, 6000) + "\n... (truncated)";
+        return `
+          <article class="report ${esc(verdict)}">
+            <div class="report-head">
+              <div>
+                <strong>${esc(r.menu_title || r.menu_id || "Audit")}</strong>
+                <div class="report-meta">${esc(r.audit_id || "")} · target ${esc(r.target_ref || "GLOBAL")} · score ${esc(r.falsification_score)}</div>
+              </div>
+              <span class="verdict ${esc(verdict)}">${esc(verdict)}</span>
+            </div>
+            <div class="report-body">
+              ${articles.length ? `<p><b>Articles:</b> ${esc(articles.join(", "))}</p>` : ""}
+              ${findings.length ? `<ul>${findings.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
+              ${r.permanent_signpost ? `<p><b>Permanent signpost:</b> ${esc(r.permanent_signpost)}</p>` : ""}
+              ${r.remediation_patch ? `<p><b>Patch:</b> ${esc(r.remediation_patch)}</p>` : ""}
+              <details>
+                <summary>Deterministic telemetry</summary>
+                <pre>${esc(telemetry || "{}")}</pre>
+              </details>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    function renderSignposts(signposts) {
+      const rows = Array.isArray(signposts) ? signposts : [];
+      if (!rows.length) {
+        $("signpostList").innerHTML = '<div class="empty">No signposts yet. High-severity findings create signposts.</div>';
+        return;
+      }
+      $("signpostList").innerHTML = rows.map((s) => `
+        <div class="signpost ${s.active ? "" : "off-rule"}">
+          <div>
+            <div class="signpost-rule">${esc(s.signpost_rule)}</div>
+            <div class="signpost-meta">#${esc(s.id)} · ${esc(s.severity)} · ${esc(s.menu_id)} · ${esc(s.domain)} · ${esc(fmtTime(s.created_at))}</div>
+          </div>
+          <button class="ghost small" data-signpost="${esc(s.id)}" data-active="${s.active ? "1" : "0"}">
+            ${s.active ? "Disable" : "Enable"}
+          </button>
+        </div>`).join("");
+      document.querySelectorAll("button[data-signpost]").forEach((btn) => {
+        btn.addEventListener("click", () => toggleSignpost(btn.dataset.signpost, btn.dataset.active !== "1"));
+      });
+    }
+
+    function renderHealingTimeline(events) {
+      const rows = Array.isArray(events) ? events : [];
+      if (!rows.length) {
+        $("healingTimeline").innerHTML = '<div class="empty">No self-healing events yet.</div>';
+        return;
+      }
+      $("healingTimeline").innerHTML = rows.slice(0, 12).map((e) => `
+        <div class="signpost">
+          <div>
+            <div class="signpost-rule"><b>${esc(e.flag_code)}</b> · ${esc(e.stage)} · ${esc(e.actor)}</div>
+            <div class="signpost-meta">${esc(fmtTime(e.timestamp))} · ${esc(e.menu_id)} · ${esc(e.target_file)} · hash ${esc(e.entry_hash)}</div>
+            <div style="font-size:12px;margin-top:3px;">${esc(e.summary)}</div>
+          </div>
+        </div>`).join("");
+    }
+
+    function renderOpenFlags(flags) {
+      const rows = Array.isArray(flags) ? flags : [];
+      const banner = $("flagBanner");
+      if (!rows.length) {
+        banner.style.display = "none";
+        $("openFlagsList").innerHTML = "";
+        return;
+      }
+      banner.style.display = "block";
+      $("openFlagsList").innerHTML = rows.map((f) => `
+        <div class="flag-card" style="border:1px solid rgba(251,191,36,.45);border-radius:10px;padding:12px;margin-top:10px;background:rgba(251,191,36,.06);">
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap;">
+            <div>
+              <b>FLAG ${esc(f.flag_code)}</b> · ${esc(f.verdict)} · ${esc(f.menu_title || f.menu_id)}
+              <div class="signpost-meta">${esc(f.created_at)} · target ${esc(f.target_file)}</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="ghost small" data-copy-flag="${esc(f.flag_id)}">Copy Flag for Gemini</button>
+              <button class="ghost small" data-reverify-flag="${esc(f.flag_id)}" data-flag-menu="${esc(f.menu_id)}">Re-Verify &amp; Auto-Clear</button>
+            </div>
+          </div>
+          <div style="margin-top:8px;font-size:13px;">${esc(f.issue_summary)}</div>
+          ${f.detail && f.detail.gemma_proposed_diff ? `<details style="margin-top:8px;"><summary>Staged proposal / notes</summary><pre style="white-space:pre-wrap;font-size:11px;">${esc(f.detail.gemma_proposed_diff)}</pre></details>` : ""}
+        </div>`).join("");
+      document.querySelectorAll("button[data-copy-flag]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const flag = rows.find((r) => String(r.flag_id) === String(btn.dataset.copyFlag));
+          if (!flag) return;
+          try {
+            await navigator.clipboard.writeText(JSON.stringify(flag.detail || flag, null, 2));
+            showToast(`Copied FLAG ${flag.flag_code} package.`);
+          } catch (err) {
+            showToast("Copy failed: " + err.message, true);
           }
-        }
-      };
-      walk(gates, "");
-      $("gatePills").innerHTML = pills.join("") || pill("gates", "unavailable", "off");
+        });
+      });
+      document.querySelectorAll("button[data-reverify-flag]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (busy) return;
+          busy = true;
+          btn.textContent = "Running...";
+          try {
+            const data = await api(`/api/victus/flags/${encodeURIComponent(btn.dataset.reverifyFlag)}/reverify?menu_id=${encodeURIComponent(btn.dataset.flagMenu)}`, { method: "POST" });
+            showToast(`Re-verify result: ${data.verdict || data.status || "finished"}`);
+          } catch (err) {
+            showToast("Re-verify failed: " + err.message, true);
+          } finally {
+            busy = false;
+            refresh();
+          }
+        });
+      });
     }
 
     function renderRules(rules) {
-      const items = (Array.isArray(rules) ? rules : []).map((rule) => {
-        if (typeof rule === "string") return `<li>${esc(rule)}</li>`;
-        const name = rule.name || rule.rule_name || rule.id || "rule";
-        const detail = rule.rule || rule.detail || rule.description || rule.behavior || "";
-        return `<li><strong>${esc(name)}</strong>${detail ? " — " + esc(detail) : ""}</li>`;
-      });
-      $("rulesList").innerHTML = items.join("") || "<li>Rules unavailable.</li>";
+      const rows = Array.isArray(rules) ? rules : [];
+      $("rulesList").innerHTML = rows.map((r) =>
+        `<li><b>${esc(r.name || "rule")}</b> — ${esc(r.violation || "")}<br><span class="status-line">${esc(r.invariant || "")}</span></li>`
+      ).join("") || "<li>Rules unavailable.</li>";
+    }
+
+    async function api(path, options) {
+      const res = await fetch(path, Object.assign({ credentials: "same-origin" }, options || {}));
+      let data = {};
+      try { data = await res.json(); } catch (_) {}
+      if (res.status === 401 || res.status === 302) {
+        throw new Error("Admin authentication required. Reload and sign in.");
+      }
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
     }
 
     async function refresh() {
+      if (busy) return;
       try {
-        const res = await fetch("/api/victus/status");
-        const data = await res.json();
-        renderStatus(data.status);
-        renderGates(data.gates);
-        renderRules(data.rules);
-        $("refreshedAt").textContent = `· refreshed ${new Date().toLocaleTimeString()}`;
+        const data = await api("/api/victus/dashboard");
+        dashboard = data;
+        renderState(data);
+        renderGates(data.gates || {});
+        renderMenus(data);
+        renderReports(data.reports || []);
+        renderSignposts(data.signposts || []);
+        renderOpenFlags(data.open_flags || []);
+        renderHealingTimeline(data.healing_timeline || data.self_healing_timeline || []);
+        if (data.analytics) {
+          const k = data.analytics.kpis || {};
+          const kpiRow = document.getElementById("kpiRow");
+          if (kpiRow) {
+            kpiRow.innerHTML = `
+              <div class="dossier"><strong>${esc(k.total_errors_prevented ?? 0)}</strong><div style="font-size:11px;color:var(--muted)">Errors Prevented</div></div>
+              <div class="dossier"><strong>${esc(k.mean_time_to_heal_mins ?? 0)}m</strong><div style="font-size:11px;color:var(--muted)">Mean Time to Heal</div></div>
+              <div class="dossier"><strong>${esc(k.healed_cycle_count ?? 0)}</strong><div style="font-size:11px;color:var(--muted)">Verified Healing Loops</div></div>
+              <div class="dossier"><strong style="color:var(--ok)">${esc(k.estimated_stability_gain_pct ?? 0)}%</strong><div style="font-size:11px;color:var(--muted)">Projected Integrity</div></div>
+            `;
+          }
+          const pts = data.analytics.correlation_series || [];
+          const svg = document.getElementById("victusChart");
+          if (svg) {
+            const w = pts.length ? Math.floor(660 / pts.length) : 40;
+            svg.innerHTML = pts.map((p, i) => {
+              const x = 20 + i * w;
+              const hPrev = Math.min(120, (p.prevented || 0) * 22);
+              const hPub = Math.min(120, ((p.stamped_pubs || 0) + (p.new_patterns || 0)) * 18);
+              return `
+                <rect x="${x}" y="${145 - hPrev}" width="${Math.max(8, w * 0.35)}" height="${hPrev}" fill="#ef4444" rx="2"/>
+                <rect x="${x + Math.max(10, w * 0.4)}" y="${145 - hPub}" width="${Math.max(8, w * 0.35)}" height="${hPub}" fill="#10b981" rx="2"/>
+                <text x="${x}" y="162" fill="#8b9bb4" font-size="9">${String(p.date || "").slice(5)}</text>
+              `;
+            }).join("");
+          }
+        }
+        renderRules(data.rules || []);
+        $("killBtn").disabled = Boolean(data.killed);
       } catch (err) {
-        $("statusPills").innerHTML = pill("api", "not answering", "off");
+        $("stateBadge").textContent = "OFFLINE";
+        $("stateBadge").className = "state-badge killed";
+        showToast("Dashboard error: " + err.message, true);
       }
     }
+
+    async function runMenu(menuId, btn) {
+      if (busy) return;
+      busy = true;
+      const label = btn ? btn.textContent : "Run menu";
+      if (btn) btn.textContent = "Running...";
+      document.querySelectorAll("button[data-menu]").forEach((b) => { b.disabled = true; });
+      showToast(`Running ${menuId}. Tier 2 can take up to 120 s.`);
+      try {
+        const data = await api(`/api/victus/run/${encodeURIComponent(menuId)}?domain=GLOBAL`, { method: "POST" });
+        if (data.status && String(data.status).startsWith("ERROR")) {
+          showToast(`Run failed: ${data.detail || data.status}`, true);
+        } else if (data.status && String(data.status).startsWith("REFUSED")) {
+          showToast(`Run refused: ${data.status}`, true);
+        } else {
+          showToast(`Done: ${data.verdict || data.status || "finished"}`);
+        }
+      } catch (err) {
+        showToast("Run failed: " + err.message, true);
+      } finally {
+        busy = false;
+        if (btn) btn.textContent = label;
+        await refresh();
+      }
+    }
+
+    async function toggleSignpost(id, active) {
+      if (busy) return;
+      busy = true;
+      try {
+        const data = await api(`/api/victus/signposts/${encodeURIComponent(id)}/toggle?active=${active ? "true" : "false"}`, { method: "POST" });
+        showToast(`Signpost #${data.id} is now ${data.active ? "ACTIVE" : "OFF"}.`);
+      } catch (err) {
+        showToast("Toggle failed: " + err.message, true);
+      } finally {
+        busy = false;
+        await refresh();
+      }
+    }
+
+    const exportBtn = $("exportProofBtn");
+    if (exportBtn) {
+      exportBtn.addEventListener("click", async () => {
+        busy = true;
+        try {
+          const data = await api("/api/victus/export-integrity-proof", { method: "POST" });
+          showToast(`Integrity proof exported: ${data.export_path || data.status}`);
+        } catch (err) {
+          showToast("Export failed: " + err.message, true);
+        } finally {
+          busy = false;
+        }
+      });
+    }
+
+    $("killBtn").addEventListener("click", async () => {
+      if (!window.confirm("Activate the VICTUS kill switch? All runs will be refused until an owner reset.")) return;
+      busy = true;
+      try {
+        const data = await api("/api/victus/kill", { method: "POST" });
+        showToast(`Kill switch active. State: ${data.state}`);
+      } catch (err) {
+        showToast("Kill failed: " + err.message, true);
+      } finally {
+        busy = false;
+        await refresh();
+      }
+    });
 
     refresh();
     window.setInterval(refresh, 15000);

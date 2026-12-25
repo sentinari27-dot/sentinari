@@ -19,5 +19,7 @@ def setup_compat(pg_url: str):
 
 if __name__ == "__main__":
     import os
-    url = os.environ.get("DATABASE_URL", "postgresql://postgres:Sentinari_2026_Cloud_Db!@136.71.184.96:5432/sentinari")
+    url = os.environ.get("DATABASE_URL", "")
+    if not url:
+        raise SystemExit("Set DATABASE_URL to the target PostgreSQL connection first.")
     setup_compat(url)

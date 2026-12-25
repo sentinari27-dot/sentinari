@@ -626,8 +626,14 @@
       ${cadArtifactSlot}
       <div class="report-actions">
         <a class="btn-link" href="/api/patterns/rd-paper/${encodeURIComponent(p.id)}/report" target="_blank" rel="noopener">&#128196; Open Unified R&amp;D Paper (${indDone}/${indTotal})</a>
+        <a class="btn-link" href="/api/patterns/${encodeURIComponent(p.id)}/scholarly-article" target="_blank" rel="noopener" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe;">&#128218; Scholarly Article (~30p)</a>
+        <a class="btn-link" href="/api/patterns/${encodeURIComponent(p.id)}/scholarly-book" target="_blank" rel="noopener" style="background:#f0fdf4;color:#166534;border-color:#bbf7d0;">&#128214; Scholarly Book</a>
         ${window.__IS_ARCHITECT__ ? `
           <a class="btn-link secondary" href="/api/patterns/${encodeURIComponent(p.id)}/rd-paper.pdf">&#11015; R&amp;D Paper PDF</a>
+          <a class="btn-link secondary" href="/api/patterns/${encodeURIComponent(p.id)}/scholarly-article.pdf?download=true" style="background:#e0e7ff;color:#312e81;border-color:#a5b4fc;">&#11015; Article PDF</a>
+          <a class="btn-link secondary" href="/api/patterns/${encodeURIComponent(p.id)}/scholarly-book.pdf?download=true" style="background:#dcfce7;color:#14532d;border-color:#86efac;">&#11015; Book PDF</a>
+          <a class="btn-link secondary" href="/api/patterns/${encodeURIComponent(p.id)}/scholarly-article?force=true" target="_blank" rel="noopener" style="background:#fff7ed;color:#9a3412;border-color:#fdba74;" title="Regenerate the scholarly article in the background">&#8635; Regenerate Article</a>
+          <a class="btn-link secondary" href="/api/patterns/${encodeURIComponent(p.id)}/scholarly-book?force=true" target="_blank" rel="noopener" style="background:#fff7ed;color:#9a3412;border-color:#fdba74;" title="Regenerate the scholarly book in the background">&#8635; Regenerate Book</a>
           <a class="btn-link secondary" href="/api/patterns/${encodeURIComponent(p.id)}/appendices.zip" style="background:#f1f5f9;color:#0f172a;border-color:#cbd5e1;">&#128230; Appendices (.zip)</a>
           <button type="button" data-role="pattern-report" data-id="${p.id}">Container Report (HTML)</button>
           <button type="button" class="pdf" data-role="pattern-report" data-id="${p.id}" data-format="pdf">Container PDF</button>
@@ -645,7 +651,7 @@
       </div>`;
   }
 
-  function patternConcertinaCard(p, indexOnPage) {
+  function patternConcertinaCard(p, indexOnPage, openKeys) {
     const status = String(p.status || 'candidate');
     let fields = [];
     try { fields = JSON.parse(p.fields_involved || '[]'); } catch (_) { fields = []; }
@@ -655,8 +661,9 @@
     const indDone = Number(ind.completed_indicators || 0);
     const indTotal = Number(ind.total_indicators || 15);
     const isCross = fields.length >= 2;
+    const concertinaKey = `pattern-${p.id}`;
     return `
-      <details class="concertina${isCross ? ' combination' : ''}" ${indexOnPage === 0 ? 'open' : ''}>
+      <details class="concertina${isCross ? ' combination' : ''}" data-concertina-key="${esc(concertinaKey)}" ${(openKeys.has(concertinaKey) || (!concertinaInitialized && indexOnPage === 0)) ? 'open' : ''}>
         <summary class="concertina-head">
           <div class="c-left">
             <span class="c-chev">&#9656;</span>
@@ -680,7 +687,7 @@
       </details>`;
   }
 
-  function containerConcertinaCard(c, indexOnPage) {
+  function containerConcertinaCard(c, indexOnPage, openKeys) {
     const name = c.fields.length ? c.fields.map((f) => f.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase())).join(' + ') : 'Unassigned';
     const liveJob = liveJobs[c.container_key] || liveJobs['all'];
     const livePct = liveJob ? Number(liveJob.percent) || 0 : 0;
@@ -693,8 +700,9 @@
       : (Number(c.library_docs) > 0
         ? `${fmtInt(indDone)} of ${fmtInt(indTotal)} R&D indicators complete across ${c.pattern_count} pattern${c.pattern_count === 1 ? '' : 's'} · ${fmtInt(c.analyzed_docs)} of ${fmtInt(c.library_docs)} library datasets scanned`
         : 'No library documents in this field yet — load datasets or upload documents to feed discovery.');
+    const concertinaKey = `container-${c.container_key}`;
     return `
-      <details class="concertina${c.is_combination ? ' combination' : ''}" ${indexOnPage === 0 ? 'open' : ''}>
+      <details class="concertina${c.is_combination ? ' combination' : ''}" data-concertina-key="${esc(concertinaKey)}" ${(openKeys.has(concertinaKey) || (!concertinaInitialized && indexOnPage === 0)) ? 'open' : ''}>
         <summary class="concertina-head">
           <div class="c-left">
             <span class="c-chev">&#9656;</span>
@@ -721,6 +729,7 @@
       </details>`;
   }
 
+  let concertinaInitialized = false;
   function renderPaginatedList() {
     const grid = $('containersGrid');
     const pager = $('paginationBar');
@@ -740,11 +749,16 @@
     const startIdx = (currentPage - 1) * PAGE_SIZE;
     const pageSlice = items.slice(startIdx, startIdx + PAGE_SIZE);
 
+    const openKeys = new Set(
+      Array.from(grid.querySelectorAll('details.concertina[open][data-concertina-key]'))
+        .map((details) => details.dataset.concertinaKey)
+    );
     if (viewMode === 'patterns') {
-      grid.innerHTML = pageSlice.map((p, idx) => patternConcertinaCard(p, idx)).join('');
+      grid.innerHTML = pageSlice.map((p, idx) => patternConcertinaCard(p, idx, openKeys)).join('');
     } else {
-      grid.innerHTML = pageSlice.map((c, idx) => containerConcertinaCard(c, idx)).join('');
+      grid.innerHTML = pageSlice.map((c, idx) => containerConcertinaCard(c, idx, openKeys)).join('');
     }
+    concertinaInitialized = true;
     loadCadArtifactLinks(pageSlice);
 
     if (pager) {

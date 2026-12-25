@@ -10,7 +10,7 @@ model:
   # Empty / missing => server boots in DEGRADED mode (stub replies, clearly
   # labelled as such). Filled after the first successful conversion (§75):
   # Qwen3-14B int4 (our Gemma 4 weights cannot convert — issue #2062).
-  path: "D:/Sentinari/Sentinari-server/models/qwen3-14b-onnx"
+  path: "E:/Sentinari/Sentinari-server/models/qwen3-14b-onnx"
   label: "qwen3-14b-onnx"
   execution_provider: cuda     # cpu | cuda | dml  (match the RUNNING machine — 5070 Ti verified)
   max_length: 8192        # TOTAL sequence budget (prompt + new); prompt must fit below this (§75)

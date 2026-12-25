@@ -4,7 +4,7 @@ Patch navigation links in docs/oncology.html to ensure 100% working relative lin
 
 from pathlib import Path
 
-ONCOLOGY_DOC = Path(r"D:\Sentinari\docs\oncology.html")
+ONCOLOGY_DOC = Path(r"E:\Sentinari\docs\oncology.html")
 
 def patch_oncology():
     text = ONCOLOGY_DOC.read_text(encoding="utf-8")

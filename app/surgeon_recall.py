@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 router = APIRouter(prefix="/api/vision/surgeon-recall", tags=["surgeon-recall"])
 
-DB_PATH = Path(r"D:\Sentinari\data\sentinari.db")
+DB_PATH = Path(r"E:\Sentinari\data\sentinari.db")
 PRINTANATOMY_DIR = Path(r"E:\PrintAnatomy")
 CATALOG_PATH = PRINTANATOMY_DIR / "catalog.json"
 ARTIST_MANIFEST_PATH = PRINTANATOMY_DIR / "artist_3d_anatomy" / "manifest.json"

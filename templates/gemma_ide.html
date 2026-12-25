@@ -4,24 +4,355 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Gemma Lite IDE</title>
   <style>
-    body{margin:0;background:#0b1020;color:#e5e7eb;font:14px system-ui, sans-serif}.wrap{display:grid;grid-template-columns:280px 1fr;min-height:100vh}.side{padding:18px;border-right:1px solid #29334d}.main{padding:22px;max-width:1200px}h1{margin-top:0}button,input,textarea{background:#111827;color:#e5e7eb;border:1px solid #405070;border-radius:6px;padding:8px}button{cursor:pointer}.tree{margin-top:14px;max-height:78vh;overflow:auto}.item{padding:5px;cursor:pointer;word-break:break-all}.item:hover{background:#1f2937}.muted{color:#94a3b8;font-size:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel{border:1px solid #29334d;border-radius:8px;padding:12px;background:#101827}.panel textarea{width:100%;box-sizing:border-box;min-height:440px;font:12px Consolas,monospace}.wide{grid-column:1/-1}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.danger{background:#991b1b;border-color:#b91c1c;color:white;font-weight:700}.ok{color:#86efac}.warn{color:#fbbf24}
+    :root{--bg:#0b1020;--panel:#101827;--line:#29334d;--ink:#e5e7eb;--muted:#94a3b8;--green:#86efac;--red:#fca5a5;--amber:#fbbf24}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+    .wrap{display:grid;grid-template-columns:320px 1fr;min-height:100vh}
+    .side{padding:16px;border-right:1px solid var(--line);display:flex;flex-direction:column;max-height:100vh;position:sticky;top:0}
+    .main{padding:20px;max-width:1400px;width:100%}
+    h1{margin:0 0 6px;font-size:1.4rem}h3{margin:0 0 8px;font-size:.95rem}
+    button,input,select,textarea{background:#111827;color:var(--ink);border:1px solid #405070;border-radius:6px;padding:8px;font:inherit}
+    button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+    .tree{margin-top:10px;overflow:auto;flex:1}
+    .folder{margin:10px 0 4px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+    .item{padding:5px 7px;cursor:pointer;word-break:break-all;border-radius:5px;font-family:Consolas,monospace;font-size:12px}
+    .item:hover{background:#1f2937}.item.active{background:#1e3a5f;color:#fff}
+    .muted{color:var(--muted);font-size:12px}
+    .panel{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel);margin-top:12px}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .spread{justify-content:space-between}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+    textarea.code{width:100%;min-height:430px;font:12px/1.5 Consolas,monospace;white-space:pre;resize:vertical}
+    #instruction{width:100%;min-height:64px;margin-top:8px;resize:vertical}
+    .primary{background:#1d4ed8;border-color:#2563eb;color:#fff;font-weight:700}
+    .danger{background:#991b1b;border-color:#b91c1c;color:#fff;font-weight:700}
+    .ghost{background:transparent}
+    .ok{color:var(--green)}.warn{color:var(--amber)}.err{color:var(--red)}
+    .badge{display:inline-block;padding:1px 6px;border-radius:999px;font-size:11px;border:1px solid var(--line)}
+    .badge.ro{color:var(--amber);border-color:#92400e}
+    .diff{font:12px/1.5 Consolas,monospace;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:8px;background:#0a0f1c;white-space:pre-wrap}
+    .diff .add{color:var(--green);background:rgba(134,239,172,.08)}
+    .diff .del{color:var(--red);background:rgba(252,165,165,.08)}
+    .hidden{display:none}
+    ul.rules{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--muted)}
+    @media(max-width:950px){.wrap{grid-template-columns:1fr}.side{position:static;max-height:320px}.grid{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
-<div class="wrap"><aside class="side"><h2>Gemma Lite IDE</h2><div class="muted">Approved workspace: D:/sentinari<br>Protected folders and binary files are hidden.</div><div id="tree" class="tree">Loading...</div></aside>
-<main class="main"><h1>Permissioned File Workspace</h1><p class="muted">Gemma may inspect the selected file and propose a replacement. Nothing is written until you press <b>Approve &amp; Apply</b>.</p>
-<div class="panel"><div class="row"><b id="selected">No file selected</b><span id="status" class="muted"></span></div><textarea id="instruction" style="width:100%;box-sizing:border-box;margin-top:10px;min-height:70px" placeholder="Describe the change you want Gemma to propose..."></textarea><button id="propose" class="danger" style="margin-top:8px" disabled>Ask Gemma for a Patch Proposal</button></div>
-<div class="grid" style="margin-top:12px"><section class="panel"><h3>Current file</h3><textarea id="current" readonly></textarea></section><section class="panel"><h3>Proposed file</h3><textarea id="proposal"></textarea><div class="row"><button id="apply" class="danger" disabled>Approve &amp; Apply</button><span id="risk" class="warn"></span></div></section><section class="panel wide"><h3>Gemma summary / tests</h3><pre id="summary" class="muted" style="white-space:pre-wrap">No proposal yet.</pre></section></div>
-</main></div>
+<div class="wrap">
+  <aside class="side">
+    <h2 style="margin:0 0 6px">Gemma Lite IDE</h2>
+    <div class="muted">Approved workspace: E:/sentinari<br>Protected folders, secrets and binary files are hidden.</div>
+    <label class="muted" for="folder" style="margin-top:10px;display:block">Folder</label>
+    <select id="folder" style="margin-top:4px;width:100%"><option value="">All folders</option></select>
+    <label class="muted" for="filePick" style="margin-top:8px;display:block">File</label>
+    <select id="filePick" style="margin-top:4px;width:100%"><option value="">Select a file...</option></select>
+    <input id="filter" placeholder="Filter files..." style="margin-top:8px" autocomplete="off">
+    <div id="tree" class="tree">Loading...</div>
+  </aside>
+  <main class="main">
+    <h1>Permissioned File Workspace</h1>
+    <p class="muted">Gemma inspects the selected file and proposes a replacement. Nothing is written until you review it and press <b>Approve &amp; Apply</b>.</p>
+
+    <div class="panel">
+      <div class="row spread">
+        <div class="row"><b id="selected">No file selected</b><span id="ro" class="badge ro hidden">read-only</span></div>
+        <span id="status" class="muted"></span>
+      </div>
+      <div id="meta" class="muted"></div>
+      <textarea id="instruction" placeholder="Describe the change you want Gemma to propose. (Ctrl+Enter to send)"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="propose" class="primary" disabled>Ask Gemma for a Patch Proposal</button>
+        <button id="clear" class="ghost" disabled>Clear proposal</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="panel" style="margin-top:0">
+        <div class="row spread"><h3>Current file</h3><span id="curStats" class="muted"></span></div>
+        <textarea id="current" class="code" readonly></textarea>
+      </section>
+      <section class="panel" style="margin-top:0">
+        <div class="row spread"><h3>Proposed file</h3><span id="propStats" class="muted"></span></div>
+        <textarea id="proposal" class="code" spellcheck="false"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button id="apply" class="danger" disabled>Approve &amp; Apply</button>
+          <button id="revert" class="ghost" disabled>Revert last applied change</button>
+          <span id="risk" class="warn"></span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>Proposed change</h3>
+        <div id="diff" class="diff muted">No proposal yet.</div>
+      </section>
+
+      <section class="panel">
+        <div class="row spread"><h3>Gemma summary / tests</h3><span id="diffStat" class="muted"></span></div>
+        <pre id="summary" class="muted" style="white-space:pre-wrap;margin:0">No proposal yet.</pre>
+      </section>
+
+      <section class="panel">
+        <h3>Backups for this file</h3>
+        <div id="backups" class="muted">No file selected.</div>
+      </section>
+
+      <section class="panel">
+        <h3>Guardrails</h3>
+        <ul class="rules">
+          <li>Only approved text/code files inside E:/sentinari are visible.</li>
+          <li>Protected folders, <code>.env</code>, keys, certificates and databases are blocked.</li>
+          <li>Scripts (.bat, .ps1, .sh, .cmd) and .txt files are read-only.</li>
+          <li>Python, JSON and YAML files are syntax-checked before writing.</li>
+          <li>Writes need the reviewed file hash, so stale files cannot be overwritten.</li>
+          <li>Every write is backed up and logged. You can revert the last change.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div>
 <script>
 (() => {
-  const $=id=>document.getElementById(id); let selected='', sha='';
-  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  async function api(url,opt){const r=await fetch(url,opt);const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||`Request failed (${r.status})`);return d;}
-  async function loadTree(){try{const d=await api('/api/gemma-ide/tree');$('tree').innerHTML=d.items.filter(x=>x.kind==='file').map(x=>`<div class="item" data-path="${esc(x.path)}">[file] ${esc(x.path)}</div>`).join('');document.querySelectorAll('.item').forEach(x=>x.onclick=()=>loadFile(x.dataset.path));}catch(e){$('tree').textContent=e.message;}}
-  async function loadFile(path){try{const d=await api('/api/gemma-ide/file?path='+encodeURIComponent(path));selected=d.file.path;sha=d.file.sha256;$('selected').textContent=selected;$('current').value=d.file.content;$('proposal').value='';$('summary').textContent='No proposal yet.';$('status').textContent=`SHA ${sha.slice(0,12)}...`;$('propose').disabled=false;$('apply').disabled=true;}catch(e){$('status').textContent=e.message;}}
-  $('propose').onclick=async()=>{if(!selected)return;$('propose').disabled=true;$('status').textContent='Gemma is preparing a proposal...';try{const d=await api('/api/gemma-ide/propose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:selected,instruction:$('instruction').value})});const p=d.proposal;$('proposal').value=p.new_content||'';$('summary').textContent=`${p.summary||''}\n\nTests:\n${p.tests||''}`;$('risk').textContent=p.risks||'';$('apply').disabled=false;$('status').textContent='Proposal ready - review before applying.';}catch(e){$('status').textContent=e.message;}finally{$('propose').disabled=false;}};
-  $('apply').onclick=async()=>{if(!selected||!sha)return;if(!confirm('Apply this proposed change to the approved workspace?'))return;$('apply').disabled=true;try{const d=await api('/api/gemma-ide/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:selected,expected_sha256:sha,content:$('proposal').value})});sha=d.file.sha256;$('current').value=d.file.content;$('status').textContent='Approved change applied.';$('apply').disabled=true;}catch(e){$('status').textContent=e.message;$('apply').disabled=false;}};
+  const $ = id => document.getElementById(id);
+  let selected = '', sha = '', readOnly = false, lastBackup = '', files = [], dirs = [];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  async function api(url, opt) {
+    const r = await fetch(url, opt);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(d.detail || `Request failed (${r.status})`);
+    return d;
+  }
+  function stats(text) {
+    const lines = text ? text.split('\n').length : 0;
+    return `${lines} lines, ${text.length} chars`;
+  }
+  function refreshStats() {
+    $('curStats').textContent = stats($('current').value);
+    $('propStats').textContent = stats($('proposal').value);
+  }
+  function setStatus(msg, cls) {
+    $('status').textContent = msg;
+    $('status').className = cls || 'muted';
+  }
+
+  function renderFolderOptions() {
+    const sel = $('folder');
+    const current = sel.value;
+    sel.innerHTML = '<option value="">All folders</option>' +
+      dirs.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+    if (current && dirs.includes(current)) sel.value = current;
+  }
+
+  function folderMatches(folder, path) {
+    if (!folder) return true;
+    return path === folder || path.startsWith(folder + '/');
+  }
+
+  function renderFileOptions(list) {
+    const sel = $('filePick');
+    sel.innerHTML = '<option value="">Select a file...</option>' +
+      list.map(f => `<option value="${esc(f.path)}">${esc(f.path)}</option>`).join('');
+    if (selected && list.some(f => f.path === selected)) sel.value = selected;
+  }
+
+  function renderTree() {
+    const q = $('filter').value.trim().toLowerCase();
+    const folderFilter = $('folder').value;
+    const inFolder = files.filter(f => folderMatches(folderFilter, f.path));
+    const shown = inFolder.filter(f => !q || f.path.toLowerCase().includes(q));
+    renderFileOptions(shown);
+    if (!shown.length) { $('tree').innerHTML = '<div class="muted">No matching files.</div>'; return; }
+    const groups = new Map();
+    for (const f of shown) {
+      const parts = f.path.split('/');
+      const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : '(root)';
+      if (!groups.has(folder)) groups.set(folder, []);
+      groups.get(folder).push(f);
+    }
+    let html = '';
+    for (const [folder, list] of groups) {
+      html += `<div class="folder">${esc(folder)}</div>`;
+      for (const f of list) {
+        const name = f.path.split('/').pop();
+        const active = f.path === selected ? ' active' : '';
+        const ro = f.read_only ? ' <span class="warn">[ro]</span>' : '';
+        html += `<div class="item${active}" data-path="${esc(f.path)}" title="${esc(f.path)}">${esc(name)}${ro}</div>`;
+      }
+    }
+    $('tree').innerHTML = html;
+    document.querySelectorAll('.item').forEach(el => el.onclick = () => loadFile(el.dataset.path));
+  }
+
+  async function loadTree() {
+    try {
+      const d = await api('/api/gemma-ide/tree');
+      files = d.items.filter(x => x.kind === 'file');
+      dirs = d.items.filter(x => x.kind === 'directory').map(x => x.path);
+      renderFolderOptions();
+      renderTree();
+    } catch (e) { $('tree').textContent = e.message; }
+  }
+
+  function showDiff(oldText, newText) {
+    const box = $('diff');
+    if (oldText === newText) {
+      box.innerHTML = '<span class="muted">No changes yet.</span>';
+      $('diffStat').textContent = '0 changed lines';
+      return;
+    }
+    const a = oldText.split('\n'), b = newText.split('\n');
+    let start = 0;
+    while (start < a.length && start < b.length && a[start] === b[start]) start++;
+    let endA = a.length - 1, endB = b.length - 1;
+    while (endA >= start && endB >= start && a[endA] === b[endB]) { endA--; endB--; }
+    const context = 3;
+    const from = Math.max(0, start - context);
+    const out = [];
+    let removed = endA - start + 1, added = endB - start + 1;
+    if (from < start) out.push(`  ${from + 1}: ${esc(a[from])}`);
+    for (let i = start; i <= endA; i++) out.push(`<span class="del">- ${i + 1}: ${esc(a[i])}</span>`);
+    for (let j = start; j <= endB; j++) out.push(`<span class="add">+ ${j + 1}: ${esc(b[j])}</span>`);
+    const after = Math.min(a.length - 1, endA + context);
+    if (after >= 0 && endA + 1 <= after) {
+      for (let k = Math.max(start, endA + 1); k <= after && k < a.length; k++) {
+        if (k > endA) out.push(`  ${k + 1}: ${esc(a[k])}`);
+      }
+    }
+    box.innerHTML = out.join('\n') || '<span class="muted">No changes.</span>';
+    $('diffStat').textContent = `${added} added, ${Math.max(0, removed)} removed`;
+  }
+
+  async function loadBackups() {
+    if (!selected) { $('backups').textContent = 'No file selected.'; return; }
+    try {
+      const d = await api('/api/gemma-ide/backups?path=' + encodeURIComponent(selected));
+      if (!d.items.length) { $('backups').textContent = 'No backups yet.'; return; }
+      $('backups').innerHTML = d.items.map(b =>
+        `<div class="row spread" style="margin-bottom:6px"><span class="muted">${esc(b.created_at)} (${b.bytes} bytes)</span>` +
+        `<button class="ghost revert-one" data-id="${esc(b.backup_id)}" style="padding:3px 8px;font-size:11px">Restore</button></div>`
+      ).join('');
+      document.querySelectorAll('.revert-one').forEach(btn => btn.onclick = () => doRevert(btn.dataset.id));
+    } catch (e) { $('backups').textContent = e.message; }
+  }
+
+  async function loadFile(path) {
+    try {
+      const d = await api('/api/gemma-ide/file?path=' + encodeURIComponent(path));
+      const f = d.file;
+      selected = f.path; sha = f.sha256; readOnly = !!f.read_only; lastBackup = '';
+      $('selected').textContent = selected;
+      $('ro').classList.toggle('hidden', !readOnly);
+      $('meta').textContent = `${f.lines} lines, ${f.bytes} bytes · SHA ${sha.slice(0, 12)}...` + (f.read_only ? ' · read-only' : '');
+      $('current').value = f.content;
+      $('proposal').value = '';
+      $('summary').textContent = 'No proposal yet.';
+      $('risk').textContent = '';
+      $('diff').innerHTML = '<span class="muted">No proposal yet.</span>';
+      $('diffStat').textContent = '';
+      $('propose').disabled = readOnly;
+      $('clear').disabled = true;
+      $('apply').disabled = true;
+      $('revert').disabled = true;
+      setStatus(readOnly ? 'Read-only file: Gemma can read it but cannot change it.' : 'File loaded. Ready for an instruction.', readOnly ? 'warn' : 'muted');
+      refreshStats();
+      const parts = selected.split('/');
+      const parent = parts.length > 1 ? parts.slice(0, -1).join('/') : '';
+      if (dirs.includes(parent)) $('folder').value = parent;
+      renderTree();
+      loadBackups();
+    } catch (e) { setStatus(e.message, 'err'); }
+  }
+
+  $('filter').oninput = renderTree;
+  $('folder').onchange = () => { $('filter').value = ''; renderTree(); };
+  $('filePick').onchange = () => { if ($('filePick').value) loadFile($('filePick').value); };
+
+  $('propose').onclick = async () => {
+    if (!selected || readOnly) return;
+    const instruction = $('instruction').value.trim();
+    if (!instruction) { setStatus('Type an instruction first.', 'warn'); return; }
+    $('propose').disabled = true;
+    setStatus('Gemma is preparing a proposal...', 'muted');
+    try {
+      const d = await api('/api/gemma-ide/propose', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({path: selected, instruction})
+      });
+      const p = d.proposal;
+      const same = (p.new_content || '') === $('current').value;
+      $('proposal').value = p.new_content || '';
+      $('summary').textContent = `${p.summary || ''}\n\nTests:\n${p.tests || ''}\n\nRisks:\n${p.risks || ''}`;
+      $('risk').textContent = p.risks && p.risks !== 'none' ? `Risk: ${p.risks}` : '';
+      $('diffStat').textContent = p.diff ? `${p.diff.added_lines} added, ${p.diff.removed_lines} removed` : '';
+      showDiff($('current').value, $('proposal').value);
+      $('apply').disabled = same;
+      $('clear').disabled = false;
+      $('proposal').oninput = () => { showDiff($('current').value, $('proposal').value); $('apply').disabled = $('proposal').value === $('current').value; };
+      setStatus(same ? 'Proposal made no change.' : 'Proposal ready - review the diff before applying.', same ? 'warn' : 'ok');
+      refreshStats();
+    } catch (e) { setStatus(e.message, 'err'); }
+    finally { $('propose').disabled = readOnly; }
+  };
+
+  $('clear').onclick = () => {
+    $('proposal').value = '';
+    $('summary').textContent = 'No proposal yet.';
+    $('risk').textContent = '';
+    $('diff').innerHTML = '<span class="muted">No proposal yet.</span>';
+    $('diffStat').textContent = '';
+    $('apply').disabled = true;
+    $('clear').disabled = true;
+    refreshStats();
+  };
+
+  $('apply').onclick = async () => {
+    if (!selected || !sha || readOnly) return;
+    if (!confirm(`Apply this proposed change to ${selected}?`)) return;
+    $('apply').disabled = true;
+    try {
+      const d = await api('/api/gemma-ide/apply', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({path: selected, expected_sha256: sha, content: $('proposal').value})
+      });
+      sha = d.file.sha256;
+      lastBackup = d.file.backup_id || '';
+      $('current').value = d.file.content;
+      $('meta').textContent = `${d.file.lines} lines, ${d.file.bytes} bytes · SHA ${sha.slice(0, 12)}...`;
+      $('summary').textContent = 'Applied. ' + (d.file.diff ? `${d.file.diff.added_lines} added, ${d.file.diff.removed_lines} removed.` : '');
+      $('diff').innerHTML = '<span class="ok">Change applied and syntax-checked. Backup saved.</span>';
+      $('revert').disabled = !lastBackup;
+      setStatus('Approved change applied.', 'ok');
+      refreshStats();
+      loadBackups();
+    } catch (e) { setStatus(e.message, 'err'); $('apply').disabled = false; }
+  };
+
+  async function doRevert(backupId) {
+    if (!selected || !sha) return;
+    if (!confirm(`Restore the backup for ${selected}?`)) return;
+    try {
+      const d = await api('/api/gemma-ide/revert', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({backup_id: backupId, expected_sha256: sha})
+      });
+      sha = d.file.sha256;
+      $('current').value = d.file.content;
+      $('meta').textContent = `${d.file.lines} lines, ${d.file.bytes} bytes · SHA ${sha.slice(0, 12)}...`;
+      setStatus('Backup restored.', 'ok');
+      $('revert').disabled = true;
+      refreshStats();
+      loadBackups();
+    } catch (e) { setStatus(e.message, 'err'); }
+  }
+
+  $('revert').onclick = () => { if (lastBackup) doRevert(lastBackup); };
+
+  $('instruction').addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !$('propose').disabled) $('propose').click();
+  });
+
   loadTree();
 })();
-</script></body></html>
+</script>
+</body></html>

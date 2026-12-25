@@ -4,7 +4,7 @@ Patch navigation and deep-links in docs/help.html
 
 from pathlib import Path
 
-HELP_DOC = Path(r"D:\Sentinari\docs\help.html")
+HELP_DOC = Path(r"E:\Sentinari\docs\help.html")
 
 def patch_help():
     text = HELP_DOC.read_text(encoding="utf-8")

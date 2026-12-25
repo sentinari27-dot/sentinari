@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ETDP APA 7 Research Assistant</title>
+  <link rel="stylesheet" href="./taskpane.css" />
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+</head>
+<body>
+  <header>
+    <h1>ETDP APA 7 Assistant</h1>
+    <p>Paraphrase, find sources, cite in APA 7, and update Word references.</p>
+  </header>
+
+  <section class="panel">
+    <h2>Selection</h2>
+    <div class="row">
+      <button id="btn-load-selection">Load Selected Text</button>
+      <button id="btn-paraphrase">Paraphrase Selection</button>
+    </div>
+    <textarea id="selection-text" placeholder="Selected text appears here..."></textarea>
+    <div class="inline-fields">
+      <label for="paraphrase-provider">Paraphrase Provider</label>
+      <select id="paraphrase-provider">
+        <option value="gemini">Google Gemini API key</option>
+        <option value="openai">OpenAI API key</option>
+        <option value="none">No paraphrase provider</option>
+      </select>
+    </div>
+    <div class="inline-fields" id="field-etdp-url" style="display:none">
+      <label for="etdp-url">ETDP API Base URL</label>
+        <input id="etdp-url" type="text" value="https://localhost:3000" />
+    </div>
+    <div class="inline-fields" id="field-gemini-model">
+      <label for="gemini-model">Google Gemini Model</label>
+      <input id="gemini-model" type="text" value="gemini-2.5-flash" />
+    </div>
+    <div class="inline-fields" id="field-gemini-key">
+      <label for="gemini-key">Google Gemini API Key</label>
+      <input id="gemini-key" type="password" placeholder="AIzaSy..." />
+    </div>
+    <div class="inline-fields" id="field-openai-model">
+      <label for="openai-model">OpenAI Model</label>
+      <input id="openai-model" type="text" value="gpt-4.1-mini" />
+    </div>
+    <div class="inline-fields" id="field-openai-key">
+      <label for="openai-key">OpenAI API Key</label>
+      <input id="openai-key" type="password" placeholder="sk-..." />
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Sources</h2>
+    <div class="row">
+      <button id="btn-search-sources">Search Sources</button>
+      <button id="btn-clear-results" class="secondary">Clear Results</button>
+    </div>
+    <div id="source-results" class="list"></div>
+    <p class="note">Select one source for this highlighted paragraph. Open the original record to verify it before inserting the citation.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Citations</h2>
+    <div class="row">
+      <button id="btn-insert-citation">Insert APA 7 Citation at Selection End</button>
+      <button id="btn-insert-bibliography">Insert Bibliography</button>
+    </div>
+    <p class="note">APA 7th Edition only. Insert the selected citation first; then use Insert Bibliography. Other formats require a separate module.</p>
+    <p class="note warning">Verify every source and paraphrase yourself. This is not a substitute for academic, editorial, legal, or professional review.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Status</h2>
+    <pre id="status">Ready.</pre>
+  </section>
+
+  <section class="panel">
+    <h2>App management</h2>
+    <p><a href="./help.html" target="_blank" rel="noopener">Open full user help</a></p>
+    <button id="btn-uninstall-app" class="secondary">Open Windows uninstall</button>
+    <p class="note">For the Store/MSIX version, this opens Windows Installed apps so you can select ETDP APA 7 Research Assistant and choose Uninstall.</p>
+  </section>
+
+  <script src="./taskpane.js"></script>
+</body>
+</html>

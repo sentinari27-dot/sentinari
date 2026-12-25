@@ -1,12 +1,12 @@
 """
-Standardize Local Navigation Sidebar across all templates in D:\Sentinari\templates\
+Standardize Local Navigation Sidebar across all templates in E:\Sentinari\templates\
 Ensures that clicking Dashboard Home always goes to /ui/playground,
 and all workspaces (Qualia, Skills, Search, Patterns, Threats, Oncology, Vision) are directly accessible.
 """
 
 from pathlib import Path
 
-TEMPLATES_DIR = Path(r"D:\Sentinari\templates")
+TEMPLATES_DIR = Path(r"E:\Sentinari\templates")
 
 STANDARD_NAV = """    <nav class="nav">
       <a href="https://www.patreon.com/Rodenbecker/posts/sentinari-173240973?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=postshare_creator&utm_content=join_link" target="_blank" rel="noopener" style="border-color:#FF424D;background:rgba(255,66,77,0.14);color:#ff9da2;font-weight:700;">

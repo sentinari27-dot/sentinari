@@ -32,7 +32,7 @@ from .cad_engine import generate_pattern_cad_svg, generate_pattern_openscad_code
 
 logger = logging.getLogger("sentinari.theoretical_engineering")
 
-DB_PATH = Path("D:/Sentinari/data/patterns.db")
+DB_PATH = Path("E:/Sentinari/data/patterns.db")
 
 GENERIC_STEPS = [
     {

@@ -1,5 +1,5 @@
 @echo off
-cd /d "D:\sentinari"
+cd /d "E:\sentinari"
 echo ===================================================
 echo Pushing Sentinari to Bitbucket
 echo 1. bitbucket - App repo (sentinari/sentinari2.0)

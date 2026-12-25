@@ -1,7 +1,7 @@
 """Provider-agnostic LLM gateway for Sentinari.
 
 Zero-cloud doctrine (§41, reaffirmed §45): the runtime is the local Sentinari
-ONNX inference server (:8100, Enigma) via the 'sentinari' provider — landed per
+ONNX inference server (:8100) via the 'sentinari' provider — landed per
 §74g/§75 rig-day checklist. Ollama stays as a registry entry for local use; the
 former Gemini cloud provider and the generic OpenAI-compatible provider were
 REMOVED in §45 — the gateway keeps its provider registry shape so no caller
@@ -15,13 +15,13 @@ polices which providers are authorized at all.
 Provider config lives in ``config/settings.yaml`` under ``llm.provider``:
 
     llm:
-      provider: sentinari          # sentinari (:8100, Enigma) | ollama | http_json_provider
+      provider: sentinari          # sentinari (:8100) | ollama | http_json_provider
       sentinari:
         base_url: http://127.0.0.1:8100
         chat_model: gemma-onnx
         timeout_seconds: 600
       chat_model: gemma-onnx
-      embedding_model: ""          # Enigma is chat-only; embed() returns None honestly
+      embedding_model: ""          # This local provider is chat-only; embed() returns None honestly
     # ollama:
     #   base_url: http://127.0.0.1:11434
     #   chat_model: gemma4:12B
@@ -220,7 +220,7 @@ class HTTPJSONProvider:
 
 
 class SentinariProvider:
-    """Local Sentinari ONNX inference server (:8100) — Enigma, in-house.
+    """Local Sentinari ONNX inference server (:8100), hosted in-house.
 
     The §74g rig-day provider: speaks POST /api/inference/chat
     ({messages} -> {reply, degraded}) — the wire recorded live in the log.
@@ -273,7 +273,7 @@ class SentinariProvider:
         return str(data.get("reply") or "").strip()
 
     def embed(self, text: str) -> list[float] | None:
-        # Enigma serves chat only; the app treats None as "no embedding source"
+        # This provider serves chat only; the app treats None as "no embedding source"
         # (chunks always persist either way — §7). The embedding story is a
         # separate decision, not a silent stub.
         return None
@@ -417,6 +417,14 @@ class OpenAICompatibleProvider:
         self.api_key = _env_key(str(compatible.get("api_key_env") or "OPENAI_API_KEY")) or "local-llamacpp"
         self.chat_model = str(compatible.get("chat_model") or config.get("chat_model") or "gemma-4-26B_q4_0-it")
         self.embedding_model = str(compatible.get("embedding_model") or config.get("embedding_model") or "Qwen3-Embedding-0.6B-Q8_0")
+        self.embedding_dimensions = int(
+            compatible.get("embedding_dimensions") or config.get("embedding_dimensions") or 1024
+        )
+        self.embedding_query_instruction = str(
+            compatible.get("embedding_query_instruction")
+            or config.get("embedding_query_instruction")
+            or "Given a scientific research question, retrieve evidence passages that answer it across potentially different disciplines."
+        ).strip()
         self.timeout = max(120, int(rt_llm.get("chat_timeout_seconds") or config.get("chat_timeout_seconds") or 300))
 
     def _headers(self) -> dict[str, str]:
@@ -463,6 +471,38 @@ class OpenAICompatibleProvider:
             return [float(v) for v in embedding] if isinstance(embedding, list) else None
         except Exception:
             return None
+
+    def embed_query(self, text: str) -> list[float] | None:
+        """Use Qwen3's instruction-aware query form; stored passages stay unprefixed."""
+        if "qwen3-embedding" not in self.embedding_model.lower():
+            return self.embed(text)
+        query = str(text or "").strip()
+        if not query:
+            return None
+        instructed = f"Instruct: {self.embedding_query_instruction}\nQuery: {query}"
+        return self.embed(instructed[:8000])
+
+    def embed_batch(self, texts: list[str]) -> list[list[float] | None]:
+        if not self.embedding_base_url or not self.embedding_model or not texts:
+            return [None] * len(texts)
+        try:
+            resp = requests.post(
+                f"{self.embedding_base_url}/embeddings",
+                headers=self._headers(),
+                json={"model": self.embedding_model, "input": [str(text or "")[:8000] for text in texts]},
+                timeout=120,
+            )
+            resp.raise_for_status()
+            data = resp.json() or {}
+            rows = data.get("data") or []
+            indexed = sorted(rows, key=lambda row: int(row.get("index", 0)))
+            output: list[list[float] | None] = []
+            for row in indexed:
+                value = row.get("embedding") if isinstance(row, dict) else None
+                output.append([float(v) for v in value] if isinstance(value, list) else None)
+            return output if len(output) == len(texts) else [None] * len(texts)
+        except Exception:
+            return [None] * len(texts)
 
 
 class VertexAIProvider:
@@ -709,6 +749,7 @@ class LLMGateway:
             "available": self.provider.is_available(),
             "chat_model": getattr(self.provider, "chat_model", ""),
             "embedding_model": getattr(self.provider, "embedding_model", ""),
+            "embedding_dimensions": getattr(self.provider, "embedding_dimensions", None),
             "provider_cut_from_ollama": self.provider.name != "ollama",
         }
 
@@ -741,6 +782,17 @@ class LLMGateway:
                 if norm > 0:
                     return [float(x) / norm for x in embedding]
                 return [float(x) for x in embedding]
+        return None
+
+    def embed_query(self, text: str) -> list[float] | None:
+        import math as _math
+
+        for provider in [self.provider, *self._fallbacks]:
+            embed_query = getattr(provider, "embed_query", None)
+            embedding = embed_query(text) if callable(embed_query) else provider.embed(text)
+            if embedding:
+                norm = _math.sqrt(sum(float(x) * float(x) for x in embedding))
+                return [float(x) / norm for x in embedding] if norm > 0 else [float(x) for x in embedding]
         return None
 
     def embed_batch(self, texts: list[str]) -> list[list[float] | None]:
@@ -865,6 +917,9 @@ class GatewayBackedClient:
 
     def embed(self, text: str) -> list[float] | None:
         return self._gateway.embed(text)
+
+    def embed_query(self, text: str) -> list[float] | None:
+        return self._gateway.embed_query(text)
 
     def embed_batch(self, texts: list[str]) -> list[list[float] | None]:
         return self._gateway.embed_batch(texts)

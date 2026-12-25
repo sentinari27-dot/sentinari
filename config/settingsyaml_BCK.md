@@ -19,14 +19,14 @@ llm:
   provider: openai_compatible
   openai_compatible:
     base_url: http://127.0.0.1:8101/v1
-    chat_model: 'D:\sentinari\Gemma\gemma-4-26B-A4B-it-qat-q4_0-gguf\gemma-4-26B_q4_0-it.gguf'
+    chat_model: 'E:\sentinari\Gemma\gemma-4-26B-A4B-it-qat-q4_0-gguf\gemma-4-26B_q4_0-it.gguf'
     embedding_base_url: http://127.0.0.1:8102/v1
-    embedding_model: 'D:\sentinari\Gemma\Qwen3-Embedding-0.6B-Q8_0.gguf'
+    embedding_model: 'E:\sentinari\Gemma\Qwen3-Embedding-0.6B-Q8_0.gguf'
     api_key_env: SENTINARI_LOCAL_API_KEY
   fallback_providers: []
   base_url: http://127.0.0.1:8101/v1
-  chat_model: 'D:\sentinari\Gemma\gemma-4-26B-A4B-it-qat-q4_0-gguf\gemma-4-26B_q4_0-it.gguf'
-  embedding_model: 'D:\sentinari\Gemma\Qwen3-Embedding-0.6B-Q8_0.gguf'
+  chat_model: 'E:\sentinari\Gemma\gemma-4-26B-A4B-it-qat-q4_0-gguf\gemma-4-26B_q4_0-it.gguf'
+  embedding_model: 'E:\sentinari\Gemma\Qwen3-Embedding-0.6B-Q8_0.gguf'
   temperature: 0.1
   num_ctx: 4096
   chat_timeout_seconds: 180

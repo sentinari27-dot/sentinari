@@ -1,0 +1,17 @@
+{
+  "title": "Sentinari APA 7 Research Assistant",
+  "audience": "Microsoft Word users conducting research",
+  "language": "English",
+  "citation_style": "APA 7th Edition only",
+  "provider_note": "Personal installations may use local Gemma 4:12B. Distributed installations use Gemini or OpenAI with the user's own API key.",
+  "scenes": [
+    {"number": 1, "title": "Introduction", "narration": "Sentinari helps a researcher paraphrase selected text, find online source candidates, insert APA 7 citations, and update the Word bibliography workflow."},
+    {"number": 2, "title": "Highlight text", "narration": "In Microsoft Word, highlight one sentence or paragraph that needs evidence. Keep the selection focused so the source, paraphrase, and citation remain aligned."},
+    {"number": 3, "title": "Paraphrase and search", "narration": "Choose Paraphrase Selection if a paraphrase is needed. Then choose Search Sources separately to search Crossref for online source candidates."},
+    {"number": 4, "title": "Select the source", "narration": "Review the returned source records. Manually select the source that genuinely supports the highlighted claim and verify the original publication."},
+    {"number": 5, "title": "Insert the citation", "narration": "Choose Insert APA 7 Citation at Selection End. The citation is placed immediately after the highlighted text."},
+    {"number": 6, "title": "Insert the bibliography", "narration": "Immediately choose Insert Bibliography. This updates the Word citation reference workflow and adds the References section at the end of the literature."},
+    {"number": 7, "title": "Clear and repeat", "narration": "Choose Clear Results, highlight the next sentence or paragraph, and repeat the same workflow."},
+    {"number": 8, "title": "Limits and responsibility", "narration": "This application supports APA 7th Edition only. Verify every source, paraphrase, citation, and reference before publication."}
+  ]
+}

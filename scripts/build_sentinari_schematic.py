@@ -227,7 +227,7 @@ def render_png(out_path: Path):
     print(f"Rendered PNG schematic: {out_path} ({out_path.stat().st_size / 1024:.1f} KB)")
 
 if __name__ == "__main__":
-    png_target = Path("D:/Sentinari/docs/sentinari_functional_schematic.png")
+    png_target = Path("E:/Sentinari/docs/sentinari_functional_schematic.png")
     render_png(png_target)
-    static_target = Path("D:/Sentinari/static/sentinari_functional_schematic.png")
+    static_target = Path("E:/Sentinari/static/sentinari_functional_schematic.png")
     render_png(static_target)

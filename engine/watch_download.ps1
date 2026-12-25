@@ -66,7 +66,7 @@ Log 'VERIFY OK'
 
 # ---- phase 3: loader weight-index report on the real artifact ----
 Log 'running loader weight-index report (mimimul_engine_Init via .venv)...'
-$py = 'D:\inpirari\Sentinari\.venv\Scripts\python.exe'
+$py = 'E:\sentinari\.venv\Scripts\python.exe'
 & $py (Join-Path $PSScriptRoot 'run_loader_report.py') 2>&1 | ForEach-Object { Log ('loader| ' + $_) }
 if ($LASTEXITCODE -eq 0) { Log 'TASK COMPLETE: weights verified and loader report PASSED' }
 else { Log ('loader report FAILED with exit ' + $LASTEXITCODE) }

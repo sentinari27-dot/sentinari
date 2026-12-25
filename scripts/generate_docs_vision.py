@@ -4,8 +4,8 @@ Generate docs/vision.html from templates/vision_workspace.html with relative Git
 
 from pathlib import Path
 
-SRC = Path(r"D:\Sentinari\templates\vision_workspace.html")
-DST = Path(r"D:\Sentinari\docs\vision.html")
+SRC = Path(r"E:\Sentinari\templates\vision_workspace.html")
+DST = Path(r"E:\Sentinari\docs\vision.html")
 
 def generate_vision_doc():
     html = SRC.read_text(encoding="utf-8")

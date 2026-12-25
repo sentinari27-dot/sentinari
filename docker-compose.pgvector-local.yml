@@ -1,0 +1,22 @@
+services:
+  sentinari-pgvector:
+    image: pgvector/pgvector:pg16
+    container_name: sentinari-pgvector-local
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sentinari
+      POSTGRES_USER: sentinari_user
+      POSTGRES_PASSWORD: ${SENTINARI_DB_PASSWORD:?Set SENTINARI_DB_PASSWORD in the ignored .env file}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - sentinari_pgvector_local:/var/lib/postgresql/data
+      - ./scripts/cloud_cutover_schema.sql:/docker-entrypoint-initdb.d/10-sentinari-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinari_user -d sentinari"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
+volumes:
+  sentinari_pgvector_local:

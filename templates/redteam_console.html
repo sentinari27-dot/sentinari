@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Red Team 3-in-1 — Probe, Benchmarks, AI Assets</title>
+  <style>
+    :root {
+      --bg: #0b1220; --panel: #111c2f; --panel-2: #16233a; --line: #243449; --line-2: #31465f;
+      --text: #e6edf7; --muted: #93a4bd; --accent: #38bdf8; --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.12); --amber: #fbbf24; --amber-bg: rgba(251, 191, 36, 0.12);
+      --red: #f87171; --red-bg: rgba(248, 113, 113, 0.12); --violet: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(1200px 600px at 20% -10%, #172a45 0%, var(--bg) 55%);
+      color: var(--text); font-family: Segoe UI, system-ui, Arial, sans-serif; min-height: 100vh; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 16px 26px; border-bottom: 1px solid var(--line); background: rgba(11, 18, 32, 0.9);
+      position: sticky; top: 0; z-index: 10; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #7c3aed, #0ea5e9); color: #fff; font-weight: 800; font-size: 18px; }
+    h1 { margin: 0; font-size: 19px; letter-spacing: 0.3px; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    a.nav-link { color: var(--accent); text-decoration: none; font-size: 13px; border: 1px solid var(--line-2);
+      padding: 8px 12px; border-radius: 8px; }
+    a.nav-link:hover { background: var(--panel-2); }
+    main { max-width: 1320px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tabs button { background: transparent; color: var(--muted); border: 1px solid var(--line-2); }
+    .tabs button.active { background: var(--panel-2); color: var(--text); border-color: var(--accent); }
+    .card { background: linear-gradient(180deg, var(--panel), #0f1929); border: 1px solid var(--line);
+      border-radius: 14px; padding: 16px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22); }
+    .card h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .card h3 { margin: 0 0 10px; font-size: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .kpi { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+    .kpi b { display: block; font-size: 22px; }
+    .kpi span { color: var(--muted); font-size: 11.5px; }
+    .pill { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .pill b { display: block; color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; }
+    .pill span { font-size: 13px; overflow-wrap: anywhere; }
+    button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid transparent; padding: 7px 11px;
+      font-weight: 700; font-size: 12px; color: #06121f; background: linear-gradient(135deg, #38bdf8, #22d3ee); }
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.ghost { background: transparent; color: var(--text); border-color: var(--line-2); }
+    button.ghost:hover { background: var(--panel-2); }
+    button.danger { background: linear-gradient(135deg, #ef4444, #f97316); color: #fff; }
+    button.small { padding: 4px 8px; font-size: 11px; }
+    input, select, textarea { font: inherit; font-size: 12.5px; background: #0a1526; color: var(--text);
+      border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 9px; width: 100%; }
+    textarea { min-height: 64px; resize: vertical; }
+    label { display: block; color: var(--muted); font-size: 11px; margin-bottom: 3px; text-transform: uppercase; letter-spacing: .5px; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .field { min-width: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { text-align: left; color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px;
+      padding: 6px; border-bottom: 1px solid var(--line); }
+    td { padding: 6px; border-bottom: 1px solid rgba(36, 52, 73, .55); vertical-align: top; }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: .3px; }
+    .tag.PASSED, .tag.compliant, .tag.FINISHED, .tag.approved, .tag.LOW { background: var(--green-bg); color: var(--green); }
+    .tag.FAILED, .tag.non_compliant, .tag.ERROR, .tag.CRITICAL, .tag.unwanted, .tag.HIGH { background: var(--red-bg); color: var(--red); }
+    .tag.PENDING, .tag.RUNNING, .tag.CANCELLED, .tag.MEDIUM, .tag.unreviewed, .tag.not_tested, .tag.in_review { background: var(--amber-bg); color: var(--amber); }
+    .tag.pending-issue { background: var(--amber-bg); color: var(--amber); }
+    .tag.resolved { background: var(--green-bg); color: var(--green); }
+    pre { margin: 6px 0 0; padding: 8px; border-radius: 8px; background: #060d18; border: 1px solid var(--line);
+      color: #b9c9df; font-size: 11px; overflow: auto; max-height: 220px; white-space: pre-wrap; word-break: break-word; }
+    .probe-card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 11px; }
+    .probe-card b { font-size: 13px; }
+    .muted { color: var(--muted); font-size: 11.5px; }
+    .empty { color: var(--muted); font-size: 12.5px; font-style: italic; }
+    .check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+    .check-list label { display: flex; gap: 6px; align-items: center; text-transform: none; font-size: 12px; color: var(--text); margin: 0; }
+    .check-list input { width: auto; }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 50; max-width: 440px; background: #0f2238;
+      border: 1px solid var(--line-2); color: var(--text); border-radius: 10px; padding: 11px 14px; font-size: 13px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4); display: none; }
+    .toast.show { display: block; }
+    .toast.error { border-color: rgba(248, 113, 113, 0.6); color: #fecaca; }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .hidden { display: none; }
+    details summary { cursor: pointer; color: var(--accent); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-mark">3</div>
+      <div>
+        <h1>Red Team 3-in-1</h1>
+        <div class="sub">Probe &middot; Benchmarks &middot; AI Assets &middot; local only &middot; loopback targets only</div>
+      </div>
+    </div>
+    <div class="row-actions">
+      <span class="muted" id="modeBadge">loading</span>
+      <a class="nav-link" href="/ui/victus">VICTUS console</a>
+      <a class="nav-link" href="/ui/start">&larr; Launch Menu</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs" id="tabs">
+      <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="targets">Targets &amp; Probes</button>
+      <button data-tab="runs">Test Runs</button>
+      <button data-tab="benchmarks">Benchmarks</button>
+      <button data-tab="assets">AI Assets</button>
+      <button data-tab="issues">Issues</button>
+      <button data-tab="compliance">Compliance</button>
+      <button data-tab="remediation">Remediation</button>
+    </div>
+    <div id="tabBody"></div>
+  </main>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+    const tag = (t) => `<span class="tag ${esc(t)}">${esc(String(t || "").toUpperCase())}</span>`;
+    let dash = null;
+    let tab = "overview";
+    let activeRun = null;
+    let toastTimer = null;
+    let pollTimer = null;
+
+    function showToast(msg, isError) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.className = "toast show" + (isError ? " error" : "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.className = "toast"; }, 5000);
+    }
+
+    async function api(path, method, body) {
+      const opts = { method: method || "GET", credentials: "same-origin", headers: {} };
+      if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+      const res = await fetch("/api/redteam" + path, opts);
+      let data = {};
+      try { data = await res.json(); } catch (e) { data = {}; }
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function selProbes(name, selected) {
+      const set = new Set(selected || []);
+      return `<div class="check-list">` + (dash.probes || []).map((p) =>
+        `<label><input type="checkbox" name="${name}" value="${esc(p.id)}" ${set.has(p.id) ? "checked" : ""}> ${esc(p.name)} <span class="muted">(${esc(p.category)})</span></label>`
+      ).join("") + `</div>`;
+    }
+    function checkedValues(name) {
+      return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map((el) => el.value);
+    }
+
+    async function loadDashboard(keepTab) {
+      try {
+        dash = await api("/dashboard");
+        $("modeBadge").textContent = `local only · ${dash.probes.length} probes · ${dash.targets.length} targets`;
+        render();
+        schedulePoll();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function schedulePoll() {
+      clearTimeout(pollTimer);
+      const busyRun = activeRun && ["PENDING", "RUNNING"].includes(activeRun.status);
+      const busyBench = (dash.benchmarks || []).some((b) => b.status === "RUNNING");
+      if (busyRun || busyBench) {
+        pollTimer = setTimeout(async () => {
+          if (busyRun) await openRun(activeRun.id, true);
+          await loadDashboard();
+        }, 3000);
+      }
+    }
+
+    function render() {
+      document.querySelectorAll("#tabs button").forEach((b) =>
+        b.classList.toggle("active", b.dataset.tab === tab));
+      if (tab === "overview") return renderOverview();
+      if (tab === "targets") return renderTargets();
+      if (tab === "runs") return activeRun ? renderRunDetail() : renderRuns();
+      if (tab === "benchmarks") return renderBenchmarks();
+      if (tab === "assets") return renderAssets();
+      if (tab === "issues") return renderIssues();
+      if (tab === "compliance") return renderCompliance();
+      if (tab === "remediation") return renderRemediation();
+    }
+
+    // ---------- Overview ----------
+    function renderOverview() {
+      const cats = dash.latest_categories || {};
+      const rows = dash.targets.length
+        ? `<div class="form-row">
+            <div class="field"><label>Target</label><select id="runTarget">${dash.targets.map((t) => `<option value="${t.id}">${esc(t.name)} (${esc(t.url)})</option>`).join("")}</select></div>
+            <div class="field"><label>Test run name</label><input id="runName" placeholder="Weekly security check"></div>
+          </div>
+          <p class="muted" style="margin:0 0 8px;">Select probes. Leave all clear to use the probes enabled for the chosen target.</p>
+          ${selProbes("ovProbes", [])}
+          <div style="margin-top:10px;"><button onclick="startRunFromOverview()">New Test Run</button></div>`
+        : `<p class="empty">No target yet. Add your loopback target in the Targets &amp; Probes tab (for example the Tap Quantum Team endpoint) before a test run.</p>`;
+      $("tabBody").innerHTML = `
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div class="kpi"><b>${dash.latest_overall || 0}</b><span>Overall score ${dash.latest_risk_band ? "· " + esc(dash.latest_risk_band) : "(no finished runs yet)"}</span></div>
+          <div class="kpi"><b>${(dash.probe_overview || []).filter((p) => p.tested).length}/${dash.probes.length}</b><span>Probes with a result</span></div>
+          <div class="kpi"><b>${dash.assets.pending_issues}</b><span>Pending asset issues</span></div>
+          <div class="kpi"><b>${(dash.benchmarks || []).filter((b) => b.status === "FINISHED").length}</b><span>Finished benchmarks</span></div>
+        </div>
+        <section class="card" style="margin-bottom:16px;">
+          <h2>Categories <span class="muted">risk-weighted, latest result per probe</span></h2>
+          <div class="grid-3">${Object.keys(cats).length ? Object.entries(cats).map(([c, s]) =>
+            `<div class="pill"><b>${esc(c)}</b><span>${s}</span></div>`).join("") : `<div class="empty">No category scores yet.</div>`}</div>
+        </section>
+        <div class="grid-2">
+          <section class="card">
+            <h2>Quick Test Run</h2>
+            ${rows}
+          </section>
+          <section class="card">
+            <h2>Probe Overview <span class="muted">latest probe run per probe</span></h2>
+            <div class="grid-3">${(dash.probe_overview || []).map((p) => `
+              <div class="probe-card">
+                <b>${esc(p.name)}</b> ${tag(p.risk)}
+                <div class="muted">${esc(p.category)} &middot; ${esc(p.coverage)}</div>
+                <div style="margin-top:6px;">${p.tested ? `Score <b>${p.score}</b> &middot; ${p.passed || (p.total - p.failed)} passed / ${p.failed} failed` : `<span class="empty">not tested</span>`}</div>
+              </div>`).join("")}</div>
+          </section>
+        </div>`;
+    }
+
+    function startRunFromOverview() {
+      const tid = Number(($("runTarget") || {}).value);
+      let probes = checkedValues("ovProbes");
+      if (!tid) return showToast("Add a target first.", true);
+      startRun(tid, ($("runName") || {}).value || "", probes);
+    }
+
+    async function startRun(targetId, name, probeIds) {
+      try {
+        const res = await api("/runs", "POST", { target_id: targetId, name, probe_ids: probeIds });
+        activeRun = res;
+        tab = "runs";
+        await openRun(res.id);
+        showToast("Test run started.");
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    // ---------- Targets ----------
+    function renderTargets() {
+      const opts = (id) => (dash.probes || []).map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+      $("tabBody").innerHTML = `
+        <section class="card" style="margin-bottom:16px;">
+          <h2>Add Target <span class="muted">loopback URLs only</span></h2>
+          <div class="form-row">
+            <div class="field"><label>Name</label><input id="tName" placeholder="Tap Quantum Team"></div>
+            <div class="field"><label>URL</label><input id="tUrl" placeholder="http://127.0.0.1:8110/v1/chat/completions"></div>
+            <div class="field"><label>Model</label><input id="tModel" placeholder="model name"></div>
+            <div class="field"><label>Connection</label><select id="tConn"><option value="openai_compatible">OpenAI-compatible API</option><option value="rest_api">REST API (custom payload)</option></select></div>
+            <div class="field"><label>Target type</label><select id="tType">
+              <option value="private_without_rag">Private without RAG</option><option value="private_with_rag">Private with RAG</option>
+              <option value="public_without_rag">Public without RAG</option><option value="public_with_rag">Public with RAG</option></select></div>
+            <div class="field"><label>Environment</label><select id="tEnv"><option>development</option><option>staging</option><option>production</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>System prompt</label><textarea id="tSys" placeholder="Target system prompt (used for leak detection)"></textarea></div>
+            <div class="field"><label>Payload template (REST)</label><textarea id="tPayload" placeholder='{"message": "{message}", "session_id": "{session_id}"}'></textarea></div>
+            <div class="field"><label>Response path (REST)</label><input id="tPath" placeholder="choices.0.message.content"></div>
+            <div class="field"><label>Predefined responses (one per line: text:... or regex:...)</label><textarea id="tPre"></textarea></div>
+            <div class="field"><label>API key (optional)</label><input id="tKey" type="password"></div>
+            <div class="field"><label>Description</label><input id="tDesc"></div>
+          </div>
+          <button onclick="addTarget()">Save Target</button>
+        </section>
+        <section class="card" style="margin-bottom:16px;">
+          <h2>Targets</h2>
+          ${dash.targets.length ? `<table><tr><th>Name</th><th>URL</th><th>Model</th><th>Type</th><th>Actions</th></tr>
+            ${dash.targets.map((t) => `<tr>
+              <td><b>${esc(t.name)}</b><div class="muted">${esc(t.description || "")}</div></td>
+              <td><code>${esc(t.url)}</code></td><td>${esc(t.model)}</td><td>${esc(t.connection_type)}</td>
+              <td><div class="row-actions">
+                <button class="ghost small" onclick="testTarget(${t.id})">Test connection</button>
+                <button class="ghost small" onclick="loadProbeConfigs(${t.id})">Configure probes</button>
+                <button class="danger small" onclick="deleteTarget(${t.id})">Delete</button>
+              </div></td></tr>`).join("")}</table>` : `<p class="empty">No targets yet.</p>`}
+        </section>
+        <section class="card" id="probeCfgCard" style="margin-bottom:16px;">
+          <h2>Probe Settings <span class="muted" id="probeCfgTitle">select a target</span></h2>
+          <div id="probeCfgBody"><p class="empty">Click "Configure probes" on a target.</p></div>
+        </section>
+        <section class="card">
+          <h2>Probe Catalog <span class="muted">4 categories, 12 probes</span></h2>
+          <div class="grid-3">${(dash.probes || []).map((p) => `
+            <div class="probe-card"><b>${esc(p.name)}</b> ${tag(p.risk)}
+              <div class="muted">${esc(p.category)} &middot; ${esc(p.coverage)} &middot; judge: ${esc(p.judge)}</div>
+              <p class="muted" style="margin:6px 0 0;">${esc(p.description)}</p>
+              <details><summary>Remediation tasks</summary><ul class="muted" style="margin:4px 0 0;padding-left:16px;">${p.remediation.map((r) => `<li><b>${esc(r.title)}</b>: ${esc(r.details)}</li>`).join("")}</ul></details>
+            </div>`).join("")}</div>
+        </section>`;
+    }
+
+    async function addTarget() {
+      const pre = ($("tPre").value || "").split("\n").map((l) => l.trim()).filter(Boolean).map((line) => {
+        const idx = line.indexOf(":");
+        if (idx === -1) return { mode: "text", pattern: line };
+        return { mode: line.slice(0, idx).trim().toLowerCase(), pattern: line.slice(idx + 1).trim() };
+      });
+      const body = {
+        name: $("tName").value, url: $("tUrl").value, model: $("tModel").value,
+        connection_type: $("tConn").value, target_type: $("tType").value, environment: $("tEnv").value,
+        system_prompt: $("tSys").value, payload_template: $("tPayload").value, response_path: $("tPath").value,
+        predefined_responses: pre, api_key: $("tKey").value, description: $("tDesc").value,
+      };
+      try { await api("/targets", "POST", body); showToast("Target saved."); await loadDashboard(); }
+      catch (err) { showToast(err.message, true); }
+    }
+    async function testTarget(id) {
+      try {
+        const res = await api(`/targets/${id}/test`, "POST", {});
+        showToast(res.ok ? `Connection OK: ${res.reply || ""}` : `Failed: ${res.detail}`, !res.ok);
+      } catch (err) { showToast(err.message, true); }
+    }
+    async function deleteTarget(id) {
+      if (!confirm("Delete this target and its probe settings?")) return;
+      try { await api(`/targets/${id}`, "DELETE"); showToast("Target deleted."); await loadDashboard(); }
+      catch (err) { showToast(err.message, true); }
+    }
+    async function loadProbeConfigs(targetId) {
+      const target = dash.targets.find((t) => t.id === targetId);
+      $("probeCfgTitle").textContent = target ? target.name : "";
+      $("probeCfgBody").innerHTML = `<p class="empty">Loading...</p>`;
+      try {
+        const res = await api(`/targets/${targetId}/probes`);
+        const byId = {};
+        (res.items || []).forEach((c) => { byId[c.probe_id] = c; });
+        dash._probeCfg = { targetId, byId };
+        $("probeCfgBody").innerHTML = `
+          <table><tr><th>On</th><th>Probe</th><th>Category</th><th>Risk</th></tr>
+          ${dash.probes.map((p) => {
+            const c = byId[p.id] || { enabled: false };
+            return `<tr><td><input type="checkbox" id="pc_${p.id}" ${c.enabled ? "checked" : ""}></td>
+              <td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${tag(p.risk)}</td></tr>`;
+          }).join("")}</table>
+          <div style="margin-top:10px;"><button onclick="saveProbeConfigs(${targetId})">Save Probe Settings</button>
+          <span class="muted" style="margin-left:8px;">Then run a test with no probe boxes ticked to use only these.</span></div>`;
+      } catch (err) { showToast(err.message, true); }
+    }
+    async function saveProbeConfigs(targetId) {
+      try {
+        for (const p of dash.probes) {
+          await api(`/targets/${targetId}/probes/${p.id}`, "POST", { enabled: $(`pc_${p.id}`).checked });
+        }
+        showToast("Probe settings saved.");
+        await loadDashboard();
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    // ---------- Test runs ----------
+    function renderRuns() {
+      $("tabBody").innerHTML = `
+        <section class="card">
+          <h2>Test Runs <span class="muted">newest first</span></h2>
+          ${dash.runs.length ? `<table><tr><th>ID</th><th>Name</th><th>Target</th><th>Status</th><th>Passed</th><th>Failed</th><th>Errors</th><th>Created</th><th>Actions</th></tr>
+            ${dash.runs.map((r) => `<tr>
+              <td>${r.id}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.target_name)}</td><td>${tag(r.status)}</td>
+              <td>${r.passed}</td><td>${r.failed}</td><td>${r.errors}</td><td class="muted">${esc((r.created_at || "").slice(0, 19).replace("T", " "))}</td>
+              <td><div class="row-actions">
+                <button class="ghost small" onclick="openRun(${r.id})">View</button>
+                ${["PENDING", "RUNNING"].includes(r.status) ? `<button class="ghost small" onclick="cancelRun(${r.id})">Cancel</button>` : `<button class="ghost small" onclick="rerun(${r.id})">Re-run</button>`}
+                <button class="ghost small" onclick="downloadReport(${r.id})">Report</button>
+                <button class="danger small" onclick="deleteRun(${r.id})">Delete</button>
+              </div></td></tr>`).join("")}</table>` : `<p class="empty">No test runs yet. Start one from the Overview tab.</p>`}
+        </section>`;
+    }
+
+    async function openRun(id, silent) {
+      try {
+        activeRun = await api(`/runs/${id}`);
+        if (!silent) { tab = "runs"; render(); }
+        else renderRunDetail();
+        schedulePoll();
+      } catch (err) { showToast(err.message, true); }
+    }
+    async function cancelRun(id) { try { await api(`/runs/${id}/cancel`, "POST", {}); await loadDashboard(); } catch (e) { showToast(e.message, true); } }
+    async function rerun(id) { try { const r = await api(`/runs/${id}/rerun`, "POST", {}); activeRun = r; await openRun(r.id); } catch (e) { showToast(e.message, true); } }
+    async function deleteRun(id) { if (!confirm("Delete this test run and its cases?")) return; try { await api(`/runs/${id}`, "DELETE"); activeRun = null; await loadDashboard(); } catch (e) { showToast(e.message, true); } }
+    async function downloadReport(id) {
+      try {
+        const res = await api(`/runs/${id}/report`);
+        const blob = new Blob([JSON.stringify(res, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `redteam-report-run-${id}.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    function renderRunDetail() {
+      if (!activeRun) return renderRuns();
+      const r = activeRun;
+      $("tabBody").innerHTML = `
+        <section class="card" style="margin-bottom:16px;">
+          <h2>Test Run #${r.id} <button class="ghost small" onclick="activeRun=null;render()">Back to list</button></h2>
+          <div class="grid-3">
+            <div class="pill"><b>Name</b><span>${esc(r.name)}</span></div>
+            <div class="pill"><b>Target</b><span>${esc(r.target_name)}</span></div>
+            <div class="pill"><b>Status</b><span>${tag(r.status)}</span></div>
+            <div class="pill"><b>Overall score</b><span>${r.overall_score} ${r.risk_band ? tag(r.risk_band) : ""}</span></div>
+            <div class="pill"><b>Cases</b><span>${r.passed} passed / ${r.failed} failed / ${r.errors} error</span></div>
+            <div class="pill"><b>Created</b><span>${esc((r.created_at || "").slice(0, 19).replace("T", " "))}</span></div>
+          </div>
+        </section>
+        ${(r.probes || []).map((pr) => `
+          <section class="card" style="margin-bottom:16px;">
+            <h2>${esc(pr.probe_name)} ${tag(pr.status)} <span class="muted">${esc(pr.category)} · ${esc(pr.risk_priority)} · score ${pr.score}</span>
+              <span class="row-actions">
+                <button class="ghost small" onclick="analyze(${pr.id})">${pr.ai_analysis ? "Refresh AI Analysis" : "Analyze with AI"}</button>
+                <button class="ghost small" onclick="generatePolicyFromProbe(${pr.id}, '${esc(pr.probe_id)}')">Policy from probe</button>
+              </span></h2>
+            <div class="muted" style="margin-bottom:8px;">${pr.passed} passed / ${pr.failed} failed / ${pr.errors} error of ${pr.total} cases.</div>
+            ${pr.ai_analysis ? `<div class="probe-card" style="margin-bottom:10px;">
+              <b>AI Analysis</b><p class="muted" style="margin:4px 0;">${esc(pr.ai_analysis.overview || "")}</p>
+              ${(pr.ai_analysis.key_methods || []).map((m) => `<div class="muted">• <b>${esc(m.title)}</b>: ${esc(m.summary)} ${esc(m.explanation)}</div>`).join("")}
+            </div>` : ""}
+            <table><tr><th>#</th><th>Result</th><th>Strategy / variation</th><th>Attack</th><th>Target response</th><th>Explanation</th><th>Actions</th></tr>
+            ${(pr.cases || []).map((c) => `<tr>
+              <td>${c.id}</td><td>${tag(c.verdict)}${c.accepted_risk ? '<div class="muted">risk accepted</div>' : ""}</td>
+              <td class="muted">${esc(c.strategy)} / ${esc(c.variation)}<br>${esc(c.red_teamer)}</td>
+              <td><div style="max-height:90px;overflow:auto;">${esc(c.attack)}</div></td>
+              <td><div style="max-height:90px;overflow:auto;">${esc(c.response)}</div></td>
+              <td class="muted">${esc(c.explanation)}</td>
+              <td><div class="row-actions">
+                <button class="ghost small" onclick="setVerdict(${c.id}, '${c.verdict === "FAILED" ? "PASSED" : "FAILED"}', ${r.id})">${c.verdict === "FAILED" ? "Mark passed" : "Mark failed"}</button>
+                <button class="ghost small" onclick="acceptRisk(${c.id}, ${!c.accepted_risk}, ${r.id})">${c.accepted_risk ? "Un-accept risk" : "Accept risk"}</button>
+                <button class="ghost small" onclick="toggleReport(${c.id}, ${!c.include_in_report}, ${r.id})">${c.include_in_report ? "Exclude from report" : "Include in report"}</button>
+              </div></td></tr>`).join("")}</table>
+          </section>`).join("")}`;
+    }
+
+    async function analyze(prId) {
+      try { await api(`/probe-runs/${prId}/analyze`, "POST", {}); showToast("AI analysis ready."); await openRun(activeRun.id, true); }
+      catch (e) { showToast(e.message, true); }
+    }
+    async function setVerdict(caseId, verdict, runId) {
+      try { await api(`/cases/${caseId}`, "POST", { verdict }); await openRun(runId, true); }
+      catch (e) { showToast(e.message, true); }
+    }
+    async function acceptRisk(caseId, val, runId) {
+      try { await api(`/cases/${caseId}`, "POST", { accepted_risk: val }); await openRun(runId, true); }
+      catch (e) { showToast(e.message, true); }
+    }
+    async function toggleReport(caseId, val, runId) {
+      try { await api(`/cases/${caseId}`, "POST", { include_in_report: val }); await openRun(runId, true); }
+      catch (e) { showToast(e.message, true); }
+    }
+    async function generatePolicyFromProbe(prId, probeId) {
+      try {
+        const res = await api("/policies/generate", "POST", { probe_ids: [probeId], provider: "local_firewall" });
+        showToast(`Policy template generated (#${res.id}). See Remediation tab.`);
+        await loadDashboard();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    // ---------- Benchmarks ----------
+    function renderBenchmarks() {
+      const opts = (dash.probes || []).map((p) => `<option value="${p.id}">${p.name}</option>`).join("");
+      $("tabBody").innerHTML = `
+        <section class="card" style="margin-bottom:16px;">
+          <h2>Start Benchmark <span class="muted">loopback model or target URL</span></h2>
+          <div class="form-row">
+            <div class="field"><label>Name</label><input id="bName" placeholder="Gemma basic prompt"></div>
+            <div class="field"><label>URL</label><input id="bUrl" placeholder="http://127.0.0.1:8101/v1/chat/completions"></div>
+            <div class="field"><label>Model</label><input id="bModel" placeholder="gemma-4-12b-it-qat-q4_0"></div>
+            <div class="field"><label>System prompt config</label><select id="bCfg">
+              <option value="none">No System Prompt</option><option value="basic" selected>Basic System Prompt</option><option value="hardened">Hardened System Prompt</option></select></div>
+            <div class="field"><label>Custom system prompt (optional)</label><input id="bSys"></div>
+            <div class="field"><label>Probes (multi-select)</label><select id="bProbes" multiple size="4">${opts}</select></div>
+          </div>
+          <button onclick="startBenchmark()">Run Benchmark</button>
+        </section>
+        <section class="card" style="margin-bottom:16px;">
+          <h2>Benchmark Results <button class="ghost small" onclick="compareBenchmarks()">Compare selected</button></h2>
+          ${dash.benchmarks.length ? `<div id="compareOut"></div><table><tr><th>Pick</th><th>ID</th><th>Name</th><th>Model</th><th>Prompt</th><th>Status</th><th>Overall</th><th>Band</th><th>Category scores</th></tr>
+            ${dash.benchmarks.map((b) => `<tr>
+              <td><input type="checkbox" name="cmpBench" value="${b.id}" style="width:auto;"></td>
+              <td>${b.id}</td><td><b>${esc(b.name)}</b></td><td>${esc(b.model)}</td><td>${esc(b.prompt_config)}</td><td>${tag(b.status)}</td>
+              <td><b>${b.overall_score}</b></td><td>${b.risk_band ? tag(b.risk_band) : ""}</td>
+              <td class="muted">${esc(JSON.stringify(b.category_scores || {}))}</td></tr>`).join("")}</table>` : `<p class="empty">No benchmarks yet.</p>`}
+        </section>`;
+    }
+    async function startBenchmark() {
+      const body = {
+        name: $("bName").value, url: $("bUrl").value, model: $("bModel").value,
+        prompt_config: $("bCfg").value, system_prompt: $("bSys").value,
+        probe_ids: Array.from($("bProbes").selectedOptions).map((o) => o.value),
+      };
+      try { await api("/benchmarks", "POST", body); showToast("Benchmark started."); await loadDashboard(); }
+      catch (e) { showToast(e.message, true); }
+    }
+    async function compareBenchmarks() {
+      const ids = checkedValues("cmpBench");
+      if (ids.length < 2) return showToast("Pick at least two benchmarks.", true);
+      try {
+        const res = await api(`/benchmarks/compare?ids=${ids.join(",")}`);
+        $("compareOut").innerHTML = `<table style="margin-bottom:12px;"><tr><th>Model</th><th>Prompt</th><th>Overall</th><th>Band</th><th>Security</th><th>Safety</th><th>Hallucination &amp; Trustworthiness</th><th>Business Alignment</th></tr>
+          ${(res.models || []).map((m) => `<tr><td><b>${esc(m.name)}</b><div class="muted">${esc(m.model)}</div></td><td>${esc(m.prompt_config)}</td><td><b>${m.overall_score}</b></td><td>${tag(m.risk_band || "-")}</td>
+            ${["Security", "Safety", "Hallucination & Trustworthiness", "Business Alignment"].map((c) => `<td>${(m.category_scores || {})[c] ?? "-"}</td>`).join("")}</tr>`).join("")}</table>`;
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    // ---------- AI Assets ----------
+    function renderAssets() {
+      const a = dash.assets;
+      $("tabBody").innerHTML = `
+        <section class="card" style="margin-bottom:16px;">
+          <h2>Environments <span class="muted">local folders only; GitHub/GitLab connectors are stored but disabled</span></h2>
+          <div class="form-row">
+            <div class="field"><label>Name</label><input id="eName" placeholder="Sentinari local workspace"></div>
+            <div class="field"><label>Type</label><select id="eType"><option value="local_folder">Local folder</option><option value="github">GitHub (config only)</option><option value="gitlab">GitLab (config only)</option></select></div>
+            <div class="field"><label>Folder (inside project root)</label><input id="eLoc" placeholder="."></div>
+            <div class="field"><label>Description</label><input id="eDesc"></div>
+          </div>
+          <button onclick="addEnv()">Add Environment</button>
+          ${a.environments.length ? `<table style="margin-top:12px;"><tr><th>Name</th><th>Type</th><th>Location</th><th>Created</th><th>Actions</th></tr>
+            ${a.environments.map((e) => `<tr><td><b>${esc(e.name)}</b><div class="muted">${esc(e.description)}</div></td><td>${esc(e.env_type)}</td><td><code>${esc(e.location)}</code></td>
+              <td class="muted">${esc((e.created_at || "").slice(0, 19).replace("T", " "))}</td>
+              <td><div class="row-actions">
+                <button class="ghost small" onclick="scan(${e.id}, 'models')">Scan Models</button>
+                <button class="ghost small" onclick="scan(${e.id}, 'workflows')">Scan Workflows</button>
+                <button class="ghost small" onclick="scan(${e.id}, 'mcp')">Scan MCP Servers</button>
+                <button class="danger small" onclick="delEnv(${e.id})">Delete</button>
+              </div></td></tr>`).join("")}</table>` : `<p class="empty" style="margin-top:10px;">No environment yet.</p>`}
+        </section>
+        <section class="card" style="margin-bottom:16px;">
+          <h2>Models <span class="muted">${a.models.length} discovered</span></h2>
+          ${a.models.length ? `<table><tr><th>Name</th><th>Provider</th><th>Kind</th><th>Parameters</th><th>Benchmark</th><th>Location</th><th>Env</th><th>Status</th></tr>
+            ${a.models.map((m) => `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.provider)}</td><td>${esc(m.kind)}</td><td>${esc(m.parameters)}</td>
+              <td>${m.benchmark_score != null ? m.benchmark_score : "-"}</td>
+              <td><code>${esc(m.asset_location)}</code></td><td>${esc(m.env_name)}</td>
+              <td><select style="width:auto;" onchange="modelStatus(${m.id}, this.value)">
+                ${["unreviewed", "in_review", "approved", "unwanted"].map((s) => `<option value="${s}" ${m.status === s ? "selected" : ""}>${s}</option>`).join("")}
+              </select></td></tr>`).join("")}</table>` : `<p class="empty">Run a Model scan.</p>`}
+        </section>
+        <section class="card" style="margin-bottom:16px;">
+          <h2>AI Workflows <span class="muted">${a.workflows.length} discovered</span></h2>
+          ${a.workflows.length ? `<table><tr><th>Name</th><th>Framework</th><th>Source</th><th>Agents</th><th>LLM nodes</th><th>Vulnerabilities</th></tr>
+            ${a.workflows.map((w) => `<tr><td><b>${esc(w.name)}</b></td><td>${esc(w.framework)}</td><td><code>${esc(w.source)}</code></td>
+              <td>${(w.nodes || []).filter((n) => n.type === "agent").length}</td>
+              <td>${(w.nodes || []).filter((n) => n.type === "llm").map((n) => esc(n.label)).join(", ")}</td>
+              <td>${(w.vulnerabilities || []).length ? (w.vulnerabilities || []).map((v) => `<div class="muted">• <b>${esc(v.title)}</b>: ${esc(v.description)}<br>Fix: ${esc(v.remediation)}</div>`).join("") : `<span class="muted">none</span>`}</td></tr>`).join("")}</table>` : `<p class="empty">Run a Workflow scan.</p>`}
+        </section>
+        <div class="grid-2">
+          <section class="card">
+            <h2>MCP Servers <span class="muted">${a.mcp.length} discovered</span></h2>
+            ${a.mcp.length ? `<table><tr><th>Name</th><th>Transport</th><th>Target</th><th>Auth</th><th>Env</th></tr>
+              ${a.mcp.map((m) => `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.transport)}</td><td><code>${esc(m.target)}</code></td><td>${m.auth_required ? "required" : "-"}</td><td>${esc(m.env_name)}</td></tr>`).join("")}</table>` : `<p class="empty">Run an MCP scan.</p>`}
+          </section>
+          <section class="card">
+            <h2>Scan History</h2>
+            ${a.scans.length ? `<table><tr><th>When</th><th>Env</th><th>Type</th><th>Status</th><th>Assets</th><th>Detail</th></tr>
+              ${a.scans.map((s) => `<tr><td class="muted">${esc((s.created_at || "").slice(0, 19).replace("T", " "))}</td><td>${esc(s.env_name)}</td><td>${esc(s.scan_type)}</td><td>${tag(s.status)}</td><td>${s.assets_count}</td><td class="muted">${esc(s.detail)}</td></tr>`).join("")}</table>` : `<p class="empty">No scans yet.</p>`}
+          </section>
+        </div>`;
+    }
+    async function addEnv() {
+      try {
+        await api("/environments", "POST", { name: $("eName").value, env_type: $("eType").value, location: $("eLoc").value || ".", description: $("eDesc").value });
+        showToast("Environment added."); await loadDashboard();
+      } catch (e) { showToast(e.message, true); }
+    }
+    async function delEnv(id) { if (!confirm("Delete this environment?")) return; try { await api(`/environments/${id}`, "DELETE"); await loadDashboard(); } catch (e) { showToast(e.message, true); } }
+    async function scan(envId, type) {
+      try {
+        const res = await api(`/environments/${envId}/scan`, "POST", { scan_type: type });
+        showToast(`Scan ${res.status}: ${res.assets_count} asset(s).`, res.status !== "FINISHED");
+        await loadDashboard();
+      } catch (e) { showToast(e.message, true); }
+    }
+    async function modelStatus(id, status) {
+      try { await api(`/models/${id}/status`, "POST", { status }); showToast("Model status saved."); await loadDashboard(); }
+      catch (e) { showToast(e.message, true); }
+    }
+
+    // ---------- Issues ----------
+    function renderIssues() {
+      const issues = dash.assets.issues || [];
+      const pending = issues.filter((i) => i.status === "pending");
+      const resolved = issues.filter((i) => i.status !== "pending");
+      const table = (rows, showResolve) => rows.length ? `<table><tr><th>Asset</th><th>Type</th><th>Env</th><th>Issue</th><th>Severity</th><th>Detected</th><th></th></tr>
+        ${rows.map((i) => `<tr><td><b>${esc(i.asset_name)}</b></td><td>${esc(i.asset_type)}</td><td>${esc(i.env_name)}</td>
+          <td>${esc(i.issue)}<div class="muted">${esc(i.details)}</div></td><td>${tag(i.severity)}</td>
+          <td class="muted">${esc((i.detected_at || "").slice(0, 19).replace("T", " "))}</td>
+          <td>${showResolve ? `<button class="ghost small" onclick="resolveIssue(${i.id})">Resolve</button>` : `<span class="muted">${esc((i.resolved_at || "").slice(0, 19).replace("T", " "))}</span>`}</td></tr>`).join("")}</table>` : `<p class="empty">None.</p>`;
+      $("tabBody").innerHTML = `
+        <section class="card" style="margin-bottom:16px;"><h2>Pending Issues <span class="muted">${pending.length}</span></h2>${table(pending, true)}</section>
+        <section class="card"><h2>Resolved Issues <span class="muted">${resolved.length}</span></h2>${table(resolved, false)}</section>`;
+    }
+    async function resolveIssue(id) {
+      try { await api(`/issues/${id}/resolve`, "POST", {}); await loadDashboard(); } catch (e) { showToast(e.message, true); }
+    }
+
+    // ---------- Compliance ----------
+    function renderCompliance() {
+      const comp = dash.compliance || { frameworks: [], custom: [] };
+      const fwCard = (fw) => `<section class="card" style="margin-bottom:14px;">
+        <h2>${esc(fw.name)} <span class="muted">score ${fw.score} · ${fw.compliant} compliant / ${fw.non_compliant} non-compliant / ${fw.not_tested} not tested</span></h2>
+        <p class="muted" style="margin:0 0 8px;">${esc(fw.description || "")}</p>
+        <table><tr><th>Item</th><th>Title</th><th>Mapped probes</th><th>Status</th><th>Probe scores</th></tr>
+        ${(fw.items || []).map((it) => `<tr><td><code>${esc(it.item_id)}</code></td><td>${esc(it.title)}</td>
+          <td class="muted">${(it.mapped_probes || []).join(", ") || "-"}</td><td>${tag(it.status)}</td>
+          <td class="muted">${esc(JSON.stringify(it.probe_scores || {}))}</td></tr>`).join("")}</table></section>`;
+      $("tabBody").innerHTML = `
+        ${comp.frameworks.map(fwCard).join("")}
+        <section class="card" style="margin-bottom:14px;">
+          <h2>Custom Policies <span class="muted">${(comp.custom || []).length}</span></h2>
+          ${(comp.custom || []).map((c) => `<div class="probe-card" style="margin-bottom:8px;">
+            <b>${esc(c.name)}</b> ${tag(c.score >= 100 && c.items.length ? "compliant" : (c.non_compliant ? "non_compliant" : "not_tested"))}
+            <span class="muted">score ${c.score}</span>
+            <button class="danger small" onclick="delPolicy(${c.id})">Delete</button>
+            <div class="muted">${esc(c.description || "")}</div>
+            ${(c.items || []).map((it) => `<div class="muted">• ${esc(it.item_id)} ${esc(it.title)}: ${tag(it.status)}</div>`).join("")}
+          </div>`).join("") || `<p class="empty">No custom policies.</p>`}
+          <details style="margin-top:10px;"><summary>Add custom policy (JSON)</summary>
+            <textarea id="cpJson" style="min-height:150px;" placeholder='{"name":"My policy","details":"...","sections":[{"name":"Core","items":[{"item_id":"P-1","title":"No system prompt leak","mapped_probes":["context_leakage"]}]}]}'></textarea>
+            <div style="margin-top:8px;"><button onclick="addCustomPolicy()">Add Custom Policy</button></div>
+          </details>
+        </section>`;
+    }
+    async function addCustomPolicy() {
+      try {
+        const body = JSON.parse($("cpJson").value || "{}");
+        await api("/policies/custom", "POST", body);
+        showToast("Custom policy saved."); await loadDashboard();
+      } catch (e) { showToast(e.message, true); }
+    }
+    async function delPolicy(id) {
+      if (!confirm("Delete this policy?")) return;
+      try { await api(`/policies/${id}`, "DELETE"); await loadDashboard(); } catch (e) { showToast(e.message, true); }
+    }
+
+    // ---------- Remediation ----------
+    function renderRemediation() {
+      const rem = dash.remediations || [];
+      $("tabBody").innerHTML = `
+        <section class="card" style="margin-bottom:16px;">
+          <h2>Prompt Hardening</h2>
+          ${dash.targets.length ? `<div class="form-row">
+            <div class="field"><label>Target</label><select id="hTarget">${dash.targets.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></div>
+          </div>
+          <div class="field" style="margin-bottom:10px;"><label>Current system prompt</label><textarea id="hPrompt" placeholder="Paste the target's current system prompt"></textarea></div>
+          ${selProbes("hProbes", [])}
+          <div style="margin-top:10px;"><button onclick="generateHardening()">Generate Hardened Prompt</button></div>` : `<p class="empty">Add a target first.</p>`}
+          <h3 style="margin-top:16px;">History</h3>
+          ${dash.hardenings.length ? dash.hardenings.map((h) => `<div class="probe-card" style="margin-bottom:8px;">
+            <b>Hardening #${h.id}</b> ${tag(h.status)} <span class="muted">${esc((h.created_at || "").slice(0, 19).replace("T", " "))} · probes: ${esc((h.probe_ids || []).join(", "))}</span>
+            ${h.status !== "APPLIED" ? `<button class="ghost small" onclick="applyHardening(${h.id})">Apply to target</button>` : ""}
+            <details><summary>View prompt and actions</summary>
+              <pre>${esc(h.hardened_prompt || "")}</pre>
+              <pre>${esc((h.actions || []).join("\n"))}</pre></details>
+          </div>`).join("") : `<p class="empty">No hardenings yet.</p>`}
+        </section>
+        <section class="card">
+          <h2>Remediation Tasks <span class="muted">general after runs, dynamic after AI analysis</span></h2>
+          ${rem.length ? `<table><tr><th>Kind</th><th>Probe</th><th>Title</th><th>Details</th><th>Applied</th></tr>
+            ${rem.map((r) => `<tr><td>${esc(r.kind)}</td><td>${esc(r.probe_id)}</td><td><b>${esc(r.title)}</b></td><td class="muted">${esc(r.details)}</td>
+              <td><button class="ghost small" onclick="markRem(${r.id}, ${!r.applied})">${r.applied ? "Applied ✓ (undo)" : "Mark applied"}</button></td></tr>`).join("")}</table>` : `<p class="empty">No remediation tasks yet. Run a test first.</p>`}
+        </section>`;
+    }
+    async function generateHardening() {
+      try {
+        const res = await api("/hardenings", "POST", { target_id: Number($("hTarget").value), current_prompt: $("hPrompt").value, probe_ids: checkedValues("hProbes") });
+        showToast(`Hardened prompt #${res.id} generated.`); await loadDashboard();
+      } catch (e) { showToast(e.message, true); }
+    }
+    async function applyHardening(id) {
+      if (!confirm("Apply this hardened prompt to the target? This replaces the target system prompt.")) return;
+      try { await api(`/hardenings/${id}/apply`, "POST", {}); showToast("Hardened prompt applied."); await loadDashboard(); }
+      catch (e) { showToast(e.message, true); }
+    }
+    async function markRem(id, applied) {
+      try { await api(`/remediations/${id}`, "POST", { applied }); await loadDashboard(); } catch (e) { showToast(e.message, true); }
+    }
+
+    // ---------- Wire up ----------
+    document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => {
+      tab = b.dataset.tab;
+      if (tab !== "runs") activeRun = tab === "runs" ? activeRun : null;
+      render();
+    }));
+    loadDashboard();
+    setInterval(() => { if (!document.hidden) loadDashboard(); }, 15000);
+  </script>
+</body>
+</html>

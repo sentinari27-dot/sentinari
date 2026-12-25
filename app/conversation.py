@@ -34,6 +34,7 @@ from .qualia import load_qualia_block, resolve_qualia_runtime
 from .response_guardrails import is_identity_query, neutralize_identity_signaling
 from .retrieval import search_chunks, search_chunks_cross_sector
 from .session_memory import build_prompt_memory_block, refresh_session_summary
+from .victus_engine import get_active_signposts_block
 
 
 URL_PATTERN = re.compile(r"(https?://[^\s]+)", re.IGNORECASE)
@@ -409,6 +410,14 @@ def _constitutional_axioms_block() -> str:
     return _CONSTITUTIONAL_AXIOMS
 
 
+def _append_victus_signposts(prompt: str, domain: str = "GLOBAL") -> str:
+    """Append active VICTUS permanent signposts to a Gemma system prompt."""
+    signpost_constraints = get_active_signposts_block(domain=domain)
+    if not signpost_constraints:
+        return prompt
+    return f"{prompt}\n{signpost_constraints}"
+
+
 def _build_system_prompt(
     mode: str,
     user_message: str = "",
@@ -533,7 +542,7 @@ def _build_system_prompt(
         )
 
     if mode == "questionnaire":
-        return (
+        prompt = (
             f"Identity: {name}\n"
             "Current mode: QUESTIONNAIRE.\n"
             "Return strict, assessment-ready JSON only.\n"
@@ -542,6 +551,7 @@ def _build_system_prompt(
             "Follow the user-provided schema and option-count exactly.\n"
             "If required fields are missing, infer minimally and stay schema-valid.\n"
         ).strip()
+        return _append_victus_signposts(prompt)
 
     variant_value = max(0.1, min(25.0, float(behavior_variant)))
     qualia_runtime_state = qualia_state if isinstance(qualia_state, dict) else {}
@@ -639,7 +649,8 @@ Runtime behavior controls:
             f"{qualia_excerpt}\n"
         )
     constitutional_axioms = _constitutional_axioms_block()
-    return (base + constitutional_axioms + learner_guide_block).strip()
+    prompt = (base + constitutional_axioms + learner_guide_block).strip()
+    return _append_victus_signposts(prompt)
 
 
 def _telemetry_block(question: str, max_slices: int = 2) -> str:
@@ -1302,7 +1313,8 @@ def run_chat(
     citations: list[str] = []
     direct_file_references: list[dict[str, Any]] = []
     retrieval_limit = resolve_retrieval_top_k(top_k, settings=settings)
-    query_embedding = ollama.embed(question) if (has_ollama and retrieval_limit > 0) else None
+    query_embed = getattr(ollama, "embed_query", ollama.embed)
+    query_embedding = query_embed(question) if (has_ollama and retrieval_limit > 0) else None
 
     for attempt in range(attempts):
         try:
@@ -1366,6 +1378,7 @@ def run_chat(
                         scientific_field=probe_field or None,
                         limit=2,
                         exclude_chunk_ids={int(r.get("chunk_id") or 0) for r in rows},
+                        query_embedding=query_embedding,
                         mode=mode,
                     )
                     if cross_rows:

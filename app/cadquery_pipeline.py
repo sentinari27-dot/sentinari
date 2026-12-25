@@ -172,8 +172,8 @@ def _build_components(spec: WaterDeviceSpec) -> dict[str, Any]:
 def _import_cadquery() -> Any:
     """Import the editable install even though the checkout is named cadquery.
 
-    Running Sentinari from its repository puts ``D:\\sentinari`` on
-    ``sys.path``.  That makes ``D:\\sentinari\\cadquery`` look like a
+    Running Sentinari from its repository puts ``E:\\sentinari`` on
+    ``sys.path``.  That makes ``E:\\sentinari\\cadquery`` look like a
     namespace package before the actual editable install is considered.
     """
 

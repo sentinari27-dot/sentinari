@@ -21,12 +21,18 @@ from uuid import uuid4
 
 try:
     import edge_tts
-    import imageio_ffmpeg
-    from PIL import Image, ImageDraw, ImageFont
 except ImportError:
     edge_tts = None
+
+try:
+    import imageio_ffmpeg
+except ImportError:
     imageio_ffmpeg = None
-    Image = None
+
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:
+    Image = ImageDraw = ImageFont = None
 
 from .config import get_project_root
 from .llm_gateway import get_gateway
@@ -35,9 +41,9 @@ VOICE_DEFAULT = "en-US-AndrewNeural"
 VOICE_FALLBACK_1 = "en-US-ChristopherNeural"
 VOICE_FALLBACK_2 = "en-US-GuyNeural"
 
-OUTPUT_DIR = Path("D:/Sentinari/constitution/video_assets")
-WALKTHROUGH_DIR = Path("D:/Sentinari/constitution/walkthrough_assets")
-AMBIENT_MUSIC_PATH = Path("D:/Sentinari/static/audio/ambient_discovery.mp3")
+OUTPUT_DIR = Path("E:/Sentinari/constitution/video_assets")
+WALKTHROUGH_DIR = Path("E:/Sentinari/constitution/walkthrough_assets")
+AMBIENT_MUSIC_PATH = Path("E:/Sentinari/static/audio/ambient_discovery.mp3")
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 WALKTHROUGH_DIR.mkdir(parents=True, exist_ok=True)
@@ -230,10 +236,9 @@ WORKSPACES = {
         "outcomes": "Cinematic 1080p generative video sequences, authentic lighting physics, and modular integration with Video Studio walkthroughs.",
         "default_zoom": "card2",
         "script": (
-            "Here in the Wan 2.1 Studio at /ui/wan21, Sentinari harnesses the fourteen-billion parameter diffusion transformer "
-            "pioneered by Wan-AI. Operating entirely under local sovereign execution with FP8 and BF16 quantization, the studio "
-            "synthesizes photorealistic cinematic scenes, dramatic camera orbits, and complex lighting dynamics, providing next-generation "
-            "visual capability without reliance on external cloud APIs."
+            "The Wan 2.1 Studio at /ui/wan21 reports the state of the local T2V-14B model files and runtime. "
+            "The Sentinari app does not yet include a Wan inference adapter, so it does not claim to generate clips. "
+            "The Workspace Video Studio can still create narrated, slide-based tours using its separate local FFmpeg pipeline."
         ),
     },
 }
@@ -268,6 +273,8 @@ def get_video_lab_status() -> dict[str, Any]:
         "gpu_acceleration_enabled": False,
         "gpu_encoder": "libx264",
         "voices": [VOICE_DEFAULT, VOICE_FALLBACK_1, VOICE_FALLBACK_2],
+        "narration_available": edge_tts is not None,
+        "narration_engine": "edge-tts" if edge_tts is not None else "unavailable; silent fallback for rendered tours",
         "ambient_music_available": AMBIENT_MUSIC_PATH.exists(),
         "ambient_music_path": str(AMBIENT_MUSIC_PATH),
         "default_stitch_input_dir": str(WALKTHROUGH_DIR.resolve()),
@@ -284,18 +291,18 @@ def get_workspaces_metadata() -> list[dict[str, Any]]:
 
 
 def get_available_music_tracks() -> list[dict[str, Any]]:
-    audio_dir = Path("D:/Sentinari/static/audio")
+    audio_dir = Path("E:/Sentinari/static/audio")
     tracks: list[dict[str, Any]] = []
     if audio_dir.exists():
         for p in sorted(audio_dir.iterdir()):
-            if p.suffix.lower() in {".mp3", ".wav", ".m4a", ".ogg"}:
-                nice_name = p.stem.replace("ambient_", "").replace("custom_", "").replace("_", " ").title()
+            if p.suffix.lower() in {".mp3", ".wav", ".m4a", ".ogg", ".flac", ".webm"}:
+                nice_name = p.stem.replace("ace_step_", "legacy preview ").replace("ambient_", "").replace("custom_", "").replace("recorded_", "recording ").replace("_", " ").title()
                 tracks.append({
                     "id": p.name,
                     "filename": p.name,
                     "title": nice_name,
                     "url": f"/api/playground/video/file/{p.name}",
-                    "is_custom": p.name.startswith("custom_"),
+                    "is_custom": p.name.startswith(("custom_", "recorded_")),
                     "size_bytes": p.stat().st_size,
                 })
     return tracks
@@ -840,8 +847,8 @@ def render_text_plan(plan: dict[str, Any], *, filename_hint: str = "") -> dict[s
     final_mp4 = OUTPUT_DIR / f"{base_hint}_{job_uuid}.mp4"
     track_name = str(plan.get("ambient_track") or "ambient_discovery.mp3").strip()
     music_candidates = [
-        Path("D:/Sentinari/static/audio") / track_name,
-        Path("D:/Sentinari/static/audio") / Path(track_name).name,
+        Path("E:/Sentinari/static/audio") / track_name,
+        Path("E:/Sentinari/static/audio") / Path(track_name).name,
         AMBIENT_MUSIC_PATH,
     ]
     target_music = next((p for p in music_candidates if p.exists() and p.is_file()), AMBIENT_MUSIC_PATH)
@@ -884,10 +891,12 @@ def render_text_plan(plan: dict[str, Any], *, filename_hint: str = "") -> dict[s
 
 
 def render_wan_text_video(*args: Any, **kwargs: Any) -> dict[str, Any]:
-    """Redirect WAN text-to-video requests to local CPU render engine."""
-    prompt = kwargs.get("prompt") or ""
-    plan = build_plan_from_prompt(prompt=prompt, max_scenes=4)
-    return render_text_plan(plan, filename_hint="wan_cpu_export")
+    """Reject WAN requests until a real Wan inference adapter is configured."""
+    del args, kwargs
+    raise RuntimeError(
+        "Wan text-to-video inference is not configured. This endpoint previously returned a slide-based CPU tour, "
+        "which is not generated video. No video was created."
+    )
 
 
 def render_stitched_images(
@@ -948,13 +957,14 @@ def render_stitched_images(
 def resolve_output_file(file_name: str) -> Path | None:
     """Resolve an output video, audio, or subtitle file safely from allowed directories."""
     clean_name = Path(file_name).name
+    from .ace_step_lab import STATIC_AUDIO_DIR
     candidates = [
         OUTPUT_DIR / clean_name,
         WALKTHROUGH_DIR / clean_name,
-        Path("D:/Sentinari/constitution") / clean_name,
-        Path("D:/Sentinari/constitution/video_assets") / clean_name,
-        Path("D:/Sentinari/static/audio") / clean_name,
-        Path("D:/Sentinari/static/video") / clean_name,
+        Path("E:/Sentinari/constitution") / clean_name,
+        Path("E:/Sentinari/constitution/video_assets") / clean_name,
+        STATIC_AUDIO_DIR / clean_name,
+        Path("E:/Sentinari/static/video") / clean_name,
     ]
     for c in candidates:
         if c.exists() and c.is_file():

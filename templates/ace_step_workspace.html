@@ -356,6 +356,11 @@
       background: rgba(255, 255, 255, 0.1);
       color: #ffffff;
     }
+    .composer-mode.active {
+      border-color: #818cf8;
+      background: rgba(129, 140, 248, 0.2);
+      color: #fff;
+    }
     .shell {
       display: grid;
       grid-template-columns: 260px minmax(0, 1fr);
@@ -497,7 +502,7 @@
     <div class="hero-banner">
       <div class="hero-text">
         <h1><span>🎵</span> ACE-Step 1.5 Sovereign AI Music Studio</h1>
-        <p>Commercial-grade open-source music foundation model developed by ACE Studio and StepFun. Integrated locally by Dr. Pierre C. Wepener to synthesize high-fidelity acoustic soundscapes, ambient pads, and scientific multi-segment compositions with instant routing into the Sentinari Video Studio.</p>
+        <p>A focused music workspace for text and lyric drafts, blended genre selection, local audio recording, and track management. ACE-Step inference readiness is reported below; the current project does not yet have the model runtime or weights connected.</p>
       </div>
       <a href="https://github.com/ace-step/ACE-Step-1.5.git" target="_blank" rel="noopener" class="repo-pill">
         <span>⭐</span> GitHub: ace-step/ACE-Step-1.5
@@ -509,13 +514,14 @@
       <div class="card">
         <div class="card-head">
           <h2><span>🎛️</span> Acoustic Composition Engine</h2>
-          <span class="badge" id="engineStatusBadge">LOCAL READY</span>
+          <span class="badge" id="engineStatusBadge">Checking ACE-Step runtime…</span>
         </div>
 
         <div class="field">
           <label for="selPreset">Curated Epistemic Preset</label>
           <select id="selPreset">
             <option value="epistemic_flow">Epistemic Flow (Am9 Synthesizer Pad)</option>
+            <option value="afrikaans_folk">Onder die Stilte (Afrikaanse Folk)</option>
             <option value="sovereign_clarity">Sovereign Clarity (Dmaj9 Space)</option>
             <option value="forensic_cross_exam">Forensic Inquest (Minimalist Tension)</option>
             <option value="gaussian_sustainability">Gaussian Synthesis (Harmonic Resonance)</option>
@@ -528,9 +534,70 @@
           <input type="text" id="txtTitle" value="Epistemic Flow">
         </div>
 
+        <div class="row" style="gap:8px;margin-bottom:10px;">
+          <button type="button" class="btn-sm composer-mode active" data-mode="simple">✨ Quick Create</button>
+          <button type="button" class="btn-sm composer-mode" data-mode="custom">🎚 Custom Song</button>
+          <button type="button" class="btn-sm" id="btnSurprisePrompt" style="margin-left:auto;">🎲 Inspire me</button>
+        </div>
+
         <div class="field">
-          <label for="txtPrompt">Acoustic Prompt</label>
-          <textarea id="txtPrompt" rows="4">Deep contemplative ambient synthesizer pad, warm slow-moving analog textures, Am9 chord progression, binaural harmonic drift, zero percussive clutter.</textarea>
+          <label for="txtPrompt">Describe the song and sound</label>
+          <textarea id="txtPrompt" rows="4" placeholder="A warm Afrikaans folk ballad about coming home, intimate acoustic guitar, gentle strings, hopeful chorus…">Deep contemplative ambient synthesizer pad, warm slow-moving analog textures, Am9 chord progression, binaural harmonic drift, zero percussive clutter.</textarea>
+        </div>
+
+        <div class="row" style="align-items:center;gap:18px;margin:0 0 12px;">
+          <label style="display:flex;gap:7px;align-items:center;font-size:.8rem;color:var(--text-muted);">
+            <input type="checkbox" id="chkInstrumental" checked style="width:auto;"> Instrumental
+          </label>
+          <div class="field" style="flex:1;margin:0;">
+            <label for="selLanguage">Lyrics / Vocal Language</label>
+            <select id="selLanguage">
+              <option value="en">English</option><option value="af">Afrikaans</option>
+              <option value="multilingual">Multilingual / mixed</option><option value="instrumental">No lyrics</option>
+            </select>
+          </div>
+        </div>
+        <small style="display:block;color:var(--text-muted);margin:-5px 0 12px;">Afrikaans lyrics and song briefs can be entered directly or loaded from a text file.</small>
+
+        <div id="customComposerControls" hidden>
+        <div class="field">
+          <label for="txtLyrics">Lyrics or Structured Text</label>
+          <textarea id="txtLyrics" rows="7" placeholder="Paste lyrics, verse and chorus labels, or composition notes here. Upload a .txt, .md, or .lrc file below to fill this field."></textarea>
+          <div class="row" style="margin-top:6px;align-items:center;">
+            <input type="file" id="lyricsFile" accept=".txt,.md,.lrc,text/plain,text/markdown" hidden>
+            <button type="button" class="btn-sm" id="btnUploadLyrics">📄 Upload Text / Lyrics</button>
+          </div>
+          <div id="lyricSectionChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;">
+            <button type="button" class="btn-sm lyric-section" data-section="[Verse]">+ Verse</button>
+            <button type="button" class="btn-sm lyric-section" data-section="[Pre-Chorus]">+ Pre-Chorus</button>
+            <button type="button" class="btn-sm lyric-section" data-section="[Chorus]">+ Chorus</button>
+            <button type="button" class="btn-sm lyric-section" data-section="[Bridge]">+ Bridge</button>
+            <button type="button" class="btn-sm lyric-section" data-section="[Outro]">+ Outro</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="selMood">Mood / Energy</label>
+          <select id="selMood">
+            <option>Contemplative</option><option>Hopeful</option><option>Focused</option>
+            <option>Dreamlike</option><option>Triumphant</option><option>Melancholic</option>
+            <option>Tense</option><option>Playful</option><option>Calm</option><option>Driving</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="txtVoiceStyle">Vocal direction (optional)</label>
+          <input id="txtVoiceStyle" type="text" maxlength="160" placeholder="e.g. warm low female alto, intimate and clear">
+        </div>
+
+        <div class="field">
+          <label>Voice type · choose one or more</label>
+          <div id="voiceTypeChoices" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
+        </div>
+
+        <div class="field">
+          <label for="txtAvoid">Exclude from the sound (optional)</label>
+          <input id="txtAvoid" type="text" maxlength="400" placeholder="e.g. no heavy drums, no distorted vocals">
         </div>
 
         <div class="row">
@@ -546,14 +613,16 @@
             </select>
           </div>
           <div class="field" style="flex:1;">
-            <label for="selGenre">Genre & Style</label>
-            <select id="selGenre">
-              <option value="Ambient / Drone">Ambient / Drone</option>
-              <option value="Neo-Classical">Neo-Classical</option>
-              <option value="Cinematic Pulse">Cinematic Pulse</option>
-              <option value="Algorithmic Synthesis">Algorithmic Synthesis</option>
-            </select>
+            <label for="genreFilter">Genre Blend · choose up to 8</label>
+            <input id="genreFilter" type="search" placeholder="Filter genres…" style="margin-bottom:7px;">
+            <div id="genreChoices" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:245px;overflow:auto;padding:5px;"></div>
           </div>
+        </div>
+
+        <div class="field">
+          <label>Instrument crossovers · choose any</label>
+          <div id="instrumentChoices" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;"></div>
+          <small style="display:block;color:var(--text-muted);margin-top:5px;">Selections are included in the generation request for compatible ACE-Step runtime adapters.</small>
         </div>
 
         <div class="field">
@@ -566,13 +635,26 @@
           <input type="range" id="rngDuration" min="10" max="120" value="45" step="5">
         </div>
 
+        <div class="row">
+          <div class="field" style="flex:1;">
+            <label>Style adherence: <span id="lblStyleInfluence">70%</span></label>
+            <input type="range" id="rngStyleInfluence" min="0" max="100" value="70">
+          </div>
+          <div class="field" style="flex:1;">
+            <label>Variation: <span id="lblExploration">35%</span></label>
+            <input type="range" id="rngExploration" min="0" max="100" value="35">
+          </div>
+        </div>
+        </div>
+
         <button type="button" id="btnGenerate" class="btn-action">
-          <span>⚡</span> Synthesize Soundscape
+          <span>⚡</span> Generate with ACE-Step
         </button>
 
         <div id="genStatus" style="font-size:0.85rem;color:var(--text-muted);text-align:center;">
-          Awaiting composition trigger...
+          Checking local ACE-Step runtime...
         </div>
+        <div id="audioStoragePath" class="track-info-file" style="margin-top:8px;word-break:break-all;">Loading audio storage folder…</div>
       </div>
 
       <!-- RIGHT COLUMN: Player, Visualizer & Track Library -->
@@ -584,10 +666,18 @@
               <strong id="activeTrackTitle">Ambient Epistemic Flow</strong>
               <p id="activeTrackSubtitle">Am9 Harmonic Pad • 44.1kHz Stereo • Broadcast Grade</p>
             </div>
-            <a href="/ui/video" class="btn-route-video" id="btnUseInVideo" title="Set this track as the active ambient music for video tours">
-              <span>🎬</span> Use in Video Studio
+            <a href="/ui/video" class="btn-route-video" id="btnUseInVideo" title="Open Video Studio and select this saved track from its soundscape menu">
+              <span>🎬</span> Open Video Studio
             </a>
           </div>
+
+          <div class="row" style="justify-content:flex-end;gap:8px;margin:10px 0;">
+            <input type="file" id="audioUploadFile" accept=".mp3,.wav,.m4a,.ogg,.flac,audio/*" hidden>
+            <button type="button" class="btn-sm" id="btnUploadAudio">📁 Upload Audio</button>
+            <button type="button" class="btn-sm" id="btnRecordAudio">🎙 Record Mic</button>
+            <button type="button" class="btn-sm" id="btnRefreshAudioStorage">Refresh Library</button>
+          </div>
+          <div id="audioActionStatus" class="track-info-file" style="margin-bottom:8px;word-break:break-word;">Record a microphone take or upload an existing track.</div>
 
           <canvas id="visualizerCanvas" width="900" height="120"></canvas>
 
@@ -630,6 +720,25 @@
 
     let isPlaying = false;
     let animId = null;
+    let audioContext = null;
+    let audioAnalyser = null;
+    let audioFrequencyData = null;
+
+    function connectAudioAnalyser() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return false;
+      if (!audioContext) {
+        audioContext = new AudioContextClass();
+        audioAnalyser = audioContext.createAnalyser();
+        audioAnalyser.fftSize = 128;
+        const source = audioContext.createMediaElementSource(audio);
+        source.connect(audioAnalyser);
+        audioAnalyser.connect(audioContext.destination);
+        audioFrequencyData = new Uint8Array(audioAnalyser.frequencyBinCount);
+      }
+      if (audioContext.state === 'suspended') audioContext.resume();
+      return true;
+    }
 
     // Presets data
     const PRESETS = {
@@ -638,10 +747,16 @@
         prompt: "Deep contemplative ambient synthesizer pad, warm slow-moving analog textures, Am9 chord progression, binaural harmonic drift, zero percussive clutter.",
         key: "Am", genre: "Ambient / Drone", bpm: 68, duration: 45
       },
+      afrikaans_folk: {
+        title: "Onder die Stilte",
+        prompt: "Afrikaanse akoestiese folkballade oor hoop en tuiskoms, warm vingerpluk-kitaar, sagte strykers, intieme stem en 'n sterk singbare refrein.",
+        lyrics: "[Vers 1]\nDie wind kom sag oor die oop veld aan\nDie dag se laaste lig raak goud\n\n[Refrein]\nOnder die stilte hoor ek jou\n'n Klein belofte helder en getrou\nWaar elke pad weer huis toe draai\nBly daar 'n lig wat in my waai",
+        language: "af", instrumental: false, key: "D", genre: "Folk", bpm: 82, duration: 110
+      },
       sovereign_clarity: {
         title: "Sovereign Clarity",
         prompt: "Lush wide-spectrum ethereal strings, gentle modular synth arpeggio in Dmaj9, subtle sub-bass warmth, crystal clear reverb space, uplifting scientific discovery atmosphere.",
-        key: "D", genre: "Neo-Classical", bpm: 60, duration: 50
+        key: "D", genre: "Neo-Classical Ambient", bpm: 60, duration: 50
       },
       forensic_cross_exam: {
         title: "Forensic Inquest",
@@ -651,22 +766,124 @@
       gaussian_sustainability: {
         title: "Gaussian Synthesis",
         prompt: "Polyrhythmic crystal bells, gentle cascading resonance, 7-dimensional harmonic overtone series, warm ambient glow, mathematically tuned balance.",
-        key: "C", genre: "Algorithmic Synthesis", bpm: 72, duration: 45
+        key: "C", genre: "Algorithmic Ambient", bpm: 72, duration: 45
       },
       sentinel_awakening: {
         title: "Sentinel Awakening",
         prompt: "Warm analog brass swell, soft vocal vocoder chorus in Fmaj7, deep sovereign ground tone, expansive stereophonic soundstage, inspiring scientific dawn.",
-        key: "F", genre: "Ambient / Drone", bpm: 64, duration: 60
+        key: "F", genre: "Sovereign Electronic", bpm: 64, duration: 60
       }
     };
+
+    const GENRE_GROUPS = {
+      'Core styles': ['Ambient / Drone', 'Neo-Classical Ambient', 'Cinematic Pulse', 'Algorithmic Ambient', 'Sovereign Electronic', 'Classical', 'Electronic', 'Jazz', 'Hip-Hop', 'Rock', 'Pop', 'Folk', 'World', 'Choir', 'Soundscape'],
+      'Rock, punk & alternative': ['Art Punk', 'Alternative Rock', 'Britpunk', 'College Rock', 'Crossover Thrash', 'Crust Punk (thx Haug)', 'Emotional Hardcore (emo / emocore)', 'Experimental Rock', 'Folk Punk', 'Goth / Gothic Rock', 'Grunge', 'Hardcore Punk', 'Hard Rock', 'Indie Rock', 'Lo-fi', 'Musique Concrète', 'New Wave', 'Progressive Rock', 'Punk', 'Shoegaze', 'Steampunk', 'Heavy Metal', '80’s'],
+      'Classical & art music': ['Avant-Garde', 'Ballet', 'Baroque', 'Cantata', 'Chamber Music', 'String Quartet', 'Chant', 'Choral', 'Classical Crossover', 'Concerto', 'Concerto Grosso', 'Contemporary Classical', 'Early Music', 'Expressionist', 'High Classical', 'Impressionist', 'Mass Requiem', 'Medieval', 'Minimalism', 'Modern Composition', 'Modern Classical', 'Opera', 'Oratorio', 'Orchestral', 'Organum', 'Renaissance', 'Romantic (early period)', 'Romantic (later period)', 'Sonata', 'Symphonic'],
+      'Blues & pop': ['Classic Blues', 'French Pop']
+    };
+    const GENRES = Object.values(GENRE_GROUPS).flat();
+    byId('genreChoices').innerHTML = Object.entries(GENRE_GROUPS).map(([group, genres]) => `
+      <div class="genreGroup" style="grid-column:1/-1;display:contents;">
+        <div class="genreGroupTitle" style="grid-column:1/-1;color:var(--cyan);font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:8px 3px 2px;">${group}</div>
+        ${genres.map((genre) => `<label class="genreOption" data-genre="${genre.toLocaleLowerCase()}" style="display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid rgba(255,255,255,.09);border-radius:7px;font-size:.77rem;cursor:pointer;">
+          <input type="checkbox" class="genreChoice" value="${genre}" ${genre === 'Ambient / Drone' ? 'checked' : ''} style="width:auto;">${genre}
+        </label>`).join('')}
+      </div>`).join('');
+
+    const VOICE_TYPES = ['Bass', 'Mezzo-soprano', 'Counter Tenor'];
+    byId('voiceTypeChoices').innerHTML = VOICE_TYPES.map((voice) => `
+      <label style="display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.78rem;cursor:pointer;">
+        <input type="checkbox" class="voiceTypeChoice" value="${voice}" style="width:auto;">${voice}
+      </label>`).join('');
+
+    const INSTRUMENTS = ['Piano', 'Harp', 'Bass Drum', 'Drum-Kit Set', 'Bass-Guitar', 'Organs', 'Classical Guitar'];
+    byId('instrumentChoices').innerHTML = INSTRUMENTS.map((instrument) => `
+      <label style="display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.78rem;cursor:pointer;">
+        <input type="checkbox" class="instrumentChoice" value="${instrument}" style="width:auto;">${instrument}
+      </label>`).join('');
+
+    function selectedGenres() {
+      return Array.from(document.querySelectorAll('.genreChoice:checked')).map((item) => item.value);
+    }
+    function selectedVoiceTypes() {
+      return Array.from(document.querySelectorAll('.voiceTypeChoice:checked')).map((item) => item.value);
+    }
+    function selectedInstruments() {
+      return Array.from(document.querySelectorAll('.instrumentChoice:checked')).map((item) => item.value);
+    }
+    function setGenreSelection(genre) {
+      document.querySelectorAll('.genreChoice').forEach((item) => { item.checked = item.value === genre; });
+    }
+    document.querySelectorAll('.composer-mode').forEach((button) => {
+      button.addEventListener('click', () => {
+        const custom = button.dataset.mode === 'custom';
+        byId('customComposerControls').hidden = !custom;
+        document.querySelectorAll('.composer-mode').forEach((item) => {
+          item.classList.toggle('active', item === button);
+          item.style.background = item === button ? 'rgba(129,140,248,.25)' : '';
+          item.style.borderColor = item === button ? '#818cf8' : '';
+        });
+      });
+    });
+    document.querySelectorAll('.lyric-section').forEach((button) => {
+      button.addEventListener('click', () => {
+        const textarea = byId('txtLyrics');
+        const token = button.dataset.section;
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const insertion = `${start > 0 && textarea.value[start - 1] !== '\n' ? '\n' : ''}${token}\n`;
+        textarea.value = `${textarea.value.slice(0, start)}${insertion}${textarea.value.slice(end)}`;
+        textarea.focus();
+        textarea.selectionStart = textarea.selectionEnd = start + insertion.length;
+      });
+    });
+    byId('btnSurprisePrompt').addEventListener('click', () => {
+      const ideas = [
+        { title: 'Kaalmte ná die Reën', language: 'af', prompt: '’n Intieme Afrikaanse akoestiese folkballade oor hoop ná ’n moeilike tyd, vingerpluk-kitaar, sagte strykers en ’n refrein wat stadig oopbloei.' },
+        { title: 'Northern Lights', language: 'en', prompt: 'A cinematic dream-pop song about watching northern lights with someone you miss, airy vocals, pulsing bass, shimmering synths.' },
+        { title: 'Koffie en Sondagoggend', language: 'af', prompt: '’n Warm, speelse Afrikaanse indie-pop liedjie oor ’n rustige Sondagoggend, akoestiese kitaar, handeklap, sagte harmonieë en ’n refrein om saam te sing.' },
+        { title: 'Small Hours', language: 'en', prompt: 'A quiet neo-soul song about making peace with a long night, Rhodes piano, brushed drums, intimate vocal and a hopeful final refrain.' }
+      ];
+      const idea = ideas[Math.floor(Math.random() * ideas.length)];
+      byId('txtTitle').value = idea.title;
+      byId('txtPrompt').value = idea.prompt;
+      byId('selLanguage').value = idea.language;
+      byId('chkInstrumental').checked = false;
+    });
+    byId('selLanguage').addEventListener('change', (event) => {
+      if (event.target.value === 'instrumental') byId('chkInstrumental').checked = true;
+      else if (event.target.value === 'af' || event.target.value === 'en' || event.target.value === 'multilingual') {
+        byId('chkInstrumental').checked = false;
+      }
+    });
+    byId('genreChoices').addEventListener('change', (event) => {
+      if (event.target.checked && selectedGenres().length > 8) {
+        event.target.checked = false;
+        byId('genStatus').textContent = 'Choose up to eight genre tags.';
+      }
+    });
+    byId('genreFilter').addEventListener('input', (event) => {
+      const query = event.target.value.trim().toLocaleLowerCase();
+      document.querySelectorAll('.genreOption').forEach((item) => {
+        item.style.display = !query || item.dataset.genre.includes(query) ? 'flex' : 'none';
+      });
+      document.querySelectorAll('.genreGroup').forEach((group) => {
+        const hasVisible = Array.from(group.querySelectorAll('.genreOption')).some((item) => item.style.display !== 'none');
+        group.querySelector('.genreGroupTitle').style.display = hasVisible ? '' : 'none';
+      });
+    });
 
     byId('selPreset').addEventListener('change', (e) => {
       const p = PRESETS[e.target.value];
       if (!p) return;
+      if (p.lyrics) document.querySelector('.composer-mode[data-mode="custom"]').click();
       byId('txtTitle').value = p.title;
       byId('txtPrompt').value = p.prompt;
+      if (p.lyrics !== undefined) byId('txtLyrics').value = p.lyrics;
+      byId('selLanguage').value = p.language || 'en';
+      byId('chkInstrumental').checked = p.instrumental !== false;
       byId('selKey').value = p.key;
-      byId('selGenre').value = p.genre;
+      setGenreSelection(p.genre);
       byId('rngBpm').value = p.bpm;
       byId('lblBpm').textContent = `${p.bpm} BPM`;
       byId('rngDuration').value = p.duration;
@@ -675,6 +892,8 @@
 
     byId('rngBpm').addEventListener('input', (e) => byId('lblBpm').textContent = `${e.target.value} BPM`);
     byId('rngDuration').addEventListener('input', (e) => byId('lblDuration').textContent = `${e.target.value} Seconds`);
+    byId('rngStyleInfluence').addEventListener('input', (e) => byId('lblStyleInfluence').textContent = `${e.target.value}%`);
+    byId('rngExploration').addEventListener('input', (e) => byId('lblExploration').textContent = `${e.target.value}%`);
 
     // Audio Playback & Visualizer
     byId('btnPlayPause').addEventListener('click', togglePlay);
@@ -713,6 +932,7 @@
     });
 
     function startVisualizer() {
+      connectAudioAnalyser();
       function render() {
         if (audio.paused) return;
         ctx.fillStyle = '#060910';
@@ -720,12 +940,11 @@
 
         const bars = 48;
         const barWidth = canvas.width / bars;
-        const t = performance.now() * 0.003;
+        if (audioAnalyser && audioFrequencyData) audioAnalyser.getByteFrequencyData(audioFrequencyData);
 
         for (let i = 0; i < bars; i++) {
-          const h1 = Math.sin(t + i * 0.25) * 35;
-          const h2 = Math.cos(t * 1.3 + i * 0.18) * 25;
-          const barHeight = Math.max(6, Math.abs(h1 + h2) * (audio.volume || 0.7));
+          const bucket = audioFrequencyData ? audioFrequencyData[Math.floor(i * audioFrequencyData.length / bars)] : 0;
+          const barHeight = Math.max(4, (bucket / 255) * canvas.height * 0.9);
 
           const grad = ctx.createLinearGradient(0, canvas.height, 0, 0);
           grad.addColorStop(0, '#6366f1');
@@ -745,14 +964,25 @@
       const btn = byId('btnGenerate');
       const status = byId('genStatus');
       btn.disabled = true;
-      btn.innerHTML = '<span>⏳</span> Synthesizing Neural Audio...';
-      status.textContent = 'Executing ACE-Step harmonic diffusion synthesis and ffmpeg master packaging...';
+      btn.innerHTML = '<span>⏳</span> Checking ACE-Step…';
+      status.textContent = 'Sending your text, lyric, genre, and audio settings to the local ACE-Step runtime…';
 
       const payload = {
         title: byId('txtTitle').value.trim(),
         prompt: byId('txtPrompt').value.trim(),
+        lyrics: byId('txtLyrics').value.trim(),
+        language: byId('selLanguage').value,
+        instrumental: byId('chkInstrumental').checked,
+        voice_description: byId('txtVoiceStyle').value.trim(),
+        voice_types: selectedVoiceTypes(),
+        instruments: selectedInstruments(),
+        negative_prompt: byId('txtAvoid').value.trim(),
+        style_influence: Number(byId('rngStyleInfluence').value) / 100,
+        exploration: Number(byId('rngExploration').value) / 100,
         key_signature: byId('selKey').value,
-        genre: byId('selGenre').value,
+        genres: selectedGenres(),
+        genre: selectedGenres()[0] || 'Ambient / Drone',
+        mood: byId('selMood').value,
         bpm: parseInt(byId('rngBpm').value),
         duration_sec: parseInt(byId('rngDuration').value),
       };
@@ -769,7 +999,7 @@
         status.textContent = `✓ Generated: ${data.filename} (${data.duration}s)`;
         byId('activeTrackTitle').textContent = data.title;
         byId('activeTrackSubtitle').textContent = `${data.genre} • ${data.key} • ${data.bpm} BPM`;
-        byId('btnUseInVideo').href = `/ui/video?workspace=playground&track=${encodeURIComponent(data.filename)}`;
+        byId('btnUseInVideo').href = '/ui/video?workspace=playground';
 
         audio.src = data.file_url;
         audio.load();
@@ -779,15 +1009,113 @@
         status.textContent = `❌ Error: ${err.message}`;
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span>⚡</span> Synthesize Soundscape';
+        btn.innerHTML = '<span>⚡</span> Generate with ACE-Step';
       }
     });
+
+    byId('btnUploadLyrics').addEventListener('click', () => byId('lyricsFile').click());
+    byId('lyricsFile').addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        if (file.size > 2 * 1024 * 1024) throw new Error('Text and lyric files are limited to 2 MiB.');
+        byId('txtLyrics').value = await file.text();
+        byId('genStatus').textContent = `Loaded text file: ${file.name}`;
+      } catch (err) {
+        byId('genStatus').textContent = `Could not read text file: ${err.message}`;
+      } finally {
+        event.target.value = '';
+      }
+    });
+
+    async function acceptAudioFile(file) {
+      const status = byId('audioActionStatus');
+      status.textContent = `Uploading ${file.name} to local audio storage…`;
+      const form = new FormData();
+      form.append('file', file, file.name);
+      const response = await fetch('/api/playground/video/upload-music', { method: 'POST', body: form });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.detail || 'Audio upload failed.');
+      status.textContent = `Saved ${data.filename} • ${data.storage_path}`;
+      byId('activeTrackTitle').textContent = data.title;
+      byId('activeTrackSubtitle').textContent = data.filename;
+      audio.src = data.file_url;
+      audio.load();
+      await loadTracks();
+    }
+
+    byId('btnUploadAudio').addEventListener('click', () => byId('audioUploadFile').click());
+    byId('audioUploadFile').addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try { await acceptAudioFile(file); }
+      catch (err) { byId('audioActionStatus').textContent = `Upload failed: ${err.message}`; }
+      finally { event.target.value = ''; }
+    });
+
+    let micRecorder = null;
+    let micStream = null;
+    let micChunks = [];
+    byId('btnRecordAudio').addEventListener('click', async () => {
+      const button = byId('btnRecordAudio');
+      if (micRecorder?.state === 'recording') {
+        micRecorder.stop();
+        button.disabled = true;
+        button.textContent = '⏳ Saving recording…';
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        byId('audioActionStatus').textContent = 'Microphone recording is unavailable in this browser.';
+        return;
+      }
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm']
+          .find((type) => MediaRecorder.isTypeSupported(type));
+        micChunks = [];
+        micRecorder = new MediaRecorder(micStream, mimeType ? { mimeType } : undefined);
+        micRecorder.ondataavailable = (event) => { if (event.data?.size) micChunks.push(event.data); };
+        micRecorder.onstop = async () => {
+          const mime = micRecorder.mimeType || 'audio/webm';
+          const extension = mime.includes('ogg') ? 'ogg' : 'webm';
+          const file = new File(micChunks, `recorded_mic_${Date.now()}.${extension}`, { type: mime });
+          try { await acceptAudioFile(file); }
+          catch (err) { byId('audioActionStatus').textContent = `Recording could not be saved: ${err.message}`; }
+          finally {
+            micStream?.getTracks().forEach((track) => track.stop());
+            micStream = null;
+            button.disabled = false;
+            button.textContent = '🎙 Record Mic';
+          }
+        };
+        micRecorder.start(1000);
+        button.textContent = '⏹ Stop Recording';
+        byId('audioActionStatus').textContent = 'Microphone recording is active.';
+      } catch (err) {
+        byId('audioActionStatus').textContent = `Microphone access failed: ${err.message}`;
+      }
+    });
+
+    async function refreshAudioStatus() {
+      try {
+        const response = await fetch('/api/ace-step/status');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'Status request failed.');
+        byId('engineStatusBadge').textContent = data.ready ? 'ACE-STEP READY' : 'INFERENCE NOT CONNECTED';
+        byId('genStatus').textContent = data.message;
+        byId('audioStoragePath').textContent = `Audio storage folder: ${data.storage_path}`;
+      } catch (err) {
+        byId('engineStatusBadge').textContent = 'STATUS UNAVAILABLE';
+        byId('genStatus').textContent = `Could not check ACE-Step: ${err.message}`;
+      }
+    }
+    byId('btnRefreshAudioStorage').addEventListener('click', () => { refreshAudioStatus(); loadTracks(); });
 
     // Load Soundscape Tracks
     async function loadTracks() {
       const c = byId('tracksContainer');
       try {
-        const res = await fetch('/api/playground/video/music-tracks');
+        const res = await fetch('/api/ace-step/tracks');
         if (!res.ok) return;
         const data = await res.json();
         const tracks = data.tracks || [];
@@ -808,7 +1136,7 @@
             </div>
             <div class="track-actions">
               <button class="btn-sm" onclick="playTrack('${t.filename}', '${t.title}')">▶ Play</button>
-              <a class="btn-sm" href="/ui/video?workspace=playground&track=${encodeURIComponent(t.filename)}" style="color:var(--emerald);">🎬 Video</a>
+              <a class="btn-sm" href="/ui/video?workspace=playground" style="color:var(--emerald);">🎬 Video Studio</a>
               <a class="btn-sm" href="/api/playground/video/file/${t.filename}" download>⬇ Save</a>
             </div>
           `;
@@ -822,7 +1150,7 @@
     window.playTrack = function(filename, title) {
       byId('activeTrackTitle').textContent = title;
       byId('activeTrackSubtitle').textContent = filename;
-      byId('btnUseInVideo').href = `/ui/video?workspace=playground&track=${encodeURIComponent(filename)}`;
+      byId('btnUseInVideo').href = '/ui/video?workspace=playground';
       audio.src = `/api/playground/video/file/${filename}`;
       audio.load();
       audio.play().then(() => {
@@ -834,6 +1162,7 @@
     byId('btnRefreshTracks').addEventListener('click', loadTracks);
 
     // Initial load
+    refreshAudioStatus();
     loadTracks();
   </script>
 </body>

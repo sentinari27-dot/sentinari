@@ -288,7 +288,12 @@ def _ensure_library_files() -> None:
     library schema (tables AND indexes) directly inside it.
     """
     global _libraries_bootstrapped
-    if _libraries_bootstrapped or os.environ.get("DATABASE_URL"):
+    if _libraries_bootstrapped:
+        return
+    db_url = _get_pg_url()
+    if db_url:
+        _require_pg_connection(db_url).close()
+        _libraries_bootstrapped = True
         return
     library_connection("gemma").close()
     _libraries_bootstrapped = True
@@ -335,10 +340,8 @@ def _attach_libraries(conn: sqlite3.Connection) -> None:
 
 
 def _get_pg_url() -> str | None:
-    socket_path = Path("/cloudsql/seninari:us-central1:sentinari-db")
-    if socket_path.exists():
-        return "postgresql://postgres:Sentinari_2026_Cloud_Db!@/sentinari?host=/cloudsql/seninari:us-central1:sentinari-db"
-    return os.environ.get("DATABASE_URL")
+    # Connection secrets are deployment configuration, never source defaults.
+    return os.environ.get("DATABASE_URL") or None
 
 
 _PG_COOLDOWN_UNTIL = 0.0
@@ -356,8 +359,17 @@ def _connect_pg(db_url: str) -> PostgresConnectionWrapper | None:
         return PostgresConnectionWrapper(raw_conn)
     except Exception as ex:
         _PG_COOLDOWN_UNTIL = time.time() + 15.0
-        print(f"[db] PostgreSQL connection failed ({ex}); fallback to local SQLite library.", flush=True)
+        print(f"[db] PostgreSQL connection failed ({type(ex).__name__}).", flush=True)
         return None
+
+
+def _require_pg_connection(db_url: str) -> PostgresConnectionWrapper:
+    pg_conn = _connect_pg(db_url)
+    if pg_conn is None:
+        raise RuntimeError(
+            "DATABASE_URL is configured but PostgreSQL is unavailable; refusing to silently use SQLite."
+        )
+    return pg_conn
 
 
 def try_library_write_lock(timeout_ms: int = 750) -> bool:
@@ -368,7 +380,8 @@ def try_library_write_lock(timeout_ms: int = 750) -> bool:
     chunks mid-load). Uses a bare connection — no schema script, no views.
     """
     db_url = _get_pg_url()
-    if db_url and _connect_pg(db_url) is not None:
+    if db_url:
+        _require_pg_connection(db_url).close()
         return True
     conn = None
     try:
@@ -403,9 +416,7 @@ def library_read_connection(*, busy_timeout_ms: int = 750) -> Any:
     """
     db_url = _get_pg_url()
     if db_url:
-        pg_conn = _connect_pg(db_url)
-        if pg_conn is not None:
-            return pg_conn
+        return _require_pg_connection(db_url)
     target = gemma_library_path()
     if not target.exists():
         raise FileNotFoundError(f"Library database not found at {target}")
@@ -427,9 +438,7 @@ def library_connection(library: str = "gemma", *, busy_timeout_ms: int | None = 
     """
     db_url = _get_pg_url()
     if db_url:
-        pg_conn = _connect_pg(db_url)
-        if pg_conn is not None:
-            return pg_conn
+        return _require_pg_connection(db_url)
     target = gemma_library_path()
     target.parent.mkdir(parents=True, exist_ok=True)
     settings = get_settings()
@@ -519,9 +528,7 @@ CREATE INDEX IF NOT EXISTS idx_ingest_events_field ON ingest_events(scientific_f
 def get_connection() -> Any:
     db_url = _get_pg_url()
     if db_url:
-        pg_conn = _connect_pg(db_url)
-        if pg_conn is not None:
-            return pg_conn
+        return _require_pg_connection(db_url)
     settings = get_settings()
     db_path = _db_path()
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -552,9 +559,7 @@ def try_write_lock(timeout_ms: int = 1500) -> Any:
     """Acquire the database write lock briefly, or return None if busy."""
     db_url = _get_pg_url()
     if db_url:
-        pg_conn = _connect_pg(db_url)
-        if pg_conn is not None:
-            return pg_conn
+        return _require_pg_connection(db_url)
     conn = None
     try:
         settings = get_settings()
@@ -582,9 +587,7 @@ def try_write_lock(timeout_ms: int = 1500) -> Any:
 def get_read_connection(*, busy_timeout_ms: int = 750) -> Any:
     db_url = _get_pg_url()
     if db_url:
-        pg_conn = _connect_pg(db_url)
-        if pg_conn is not None:
-            return pg_conn
+        return _require_pg_connection(db_url)
     settings = get_settings()
     db_path = _db_path()
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -688,13 +691,13 @@ def _migrate_library_fk_tables(conn: Any) -> None:
 
 def initialize_database() -> None:
     db_url = _get_pg_url()
-    if db_url and _connect_pg(db_url) is not None:
+    if db_url:
         try:
             with library_connection() as lib_conn:
                 lib_conn.executescript(_LIBRARY_SCHEMA)
                 lib_conn.commit()
         except Exception as ex:
-            print(f"[db] Postgres schema initialization failed ({ex}); continuing.", flush=True)
+            raise RuntimeError(f"PostgreSQL schema initialization failed: {ex}") from ex
 
     # NOTE: documents / chunks / chunk_fts / ingest_events are NOT created here.
     # They live in the attached physical library (sentinari.db — the former

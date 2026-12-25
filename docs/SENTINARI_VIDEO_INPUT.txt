@@ -1,0 +1,31 @@
+SENTINARI APA 7 RESEARCH ASSISTANT - VIDEO INPUT
+
+Purpose
+Create a short user guide for the Microsoft Word APA 7 Research Assistant.
+
+Scene 1 - Introduction
+Sentinari helps a researcher paraphrase selected text, find online source candidates, insert APA 7 citations, and update the Word bibliography workflow.
+
+Scene 2 - Highlight text
+In Microsoft Word, highlight one sentence or paragraph that needs evidence. Keep the selection focused so the source, paraphrase, and citation remain aligned.
+
+Scene 3 - Paraphrase and search
+Choose Paraphrase Selection if a paraphrase is needed. Then choose Search Sources separately to search Crossref for online source candidates. Personal installations can use local Gemma 4:12B. Distributed installations use Gemini or OpenAI with the user's own API key.
+
+Scene 4 - Select the source
+Review the returned source records. The researcher must manually select the source that genuinely supports the highlighted claim and verify the original publication.
+
+Scene 5 - Insert the citation
+Choose Insert APA 7 Citation at Selection End. The citation is placed immediately after the highlighted text.
+
+Scene 6 - Insert the bibliography
+Immediately choose Insert Bibliography. This updates the Word citation reference workflow and adds the References section at the end of the article, book, or other literature.
+
+Scene 7 - Clear and repeat
+Choose Clear Results, highlight the next sentence or paragraph, and repeat the same workflow.
+
+Scene 8 - Limits and responsibility
+This application supports APA 7th Edition only. Other formats require a separate development request. Verify every source, paraphrase, citation, and reference before publication. Read the included disclaimer and licence.
+
+Closing
+Sentinari supports the researcher's workflow. It does not replace academic judgement, source verification, or editorial review.

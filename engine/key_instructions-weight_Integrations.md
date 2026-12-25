@@ -101,7 +101,7 @@ When mapping the tensor keys into the PyTorch/CUDA operators, look out for the f
 	• mlp.down_proj.weight
 • Norm Layers: input_layernorm.weight and post_attention_layernorm.weight (Note: Gemma uses RMSNorm, which does not contain a bias term).
 Would you like me to generate a script showing how to write a custom PyTorch/CUDA extension to process one of these specific layer matrices (like the RMSNorm or Rotary Embeddings), or do you need assistance parsing the token IDs from tokenizer.json?
-Yes please enigma
+Yes, please.
 Building custom extensions requires writing C++/CUDA source files and binding them to Python via PyTorch’s standard compilation tools (cpp_extension).
 Because Gemma 4-12B-it utilizes RMSNorm across its transformer blocks, fusing the scaling math into a custom CUDA kernel eliminates high memory bandwidth overhead. Standard PyTorch operators write intermediary outputs back to High Bandwidth Memory (HBM). A fused CUDA kernel keeps everything in the GPU’s SRAM registers.
 

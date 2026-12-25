@@ -722,6 +722,24 @@
       </div>
     </div>
 
+    <!-- FULL WIDTH PANEL: Ingested Policy & Doctrine Library -->
+    <div class="panel-box" style="margin-top:20px; border-color:rgba(56, 189, 248, 0.4); background:linear-gradient(180deg, #0b1626 0%, #080d17 100%);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom:1px solid rgba(56, 189, 248, 0.2); padding-bottom:12px; margin-bottom:16px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:38px; height:38px; border-radius:10px; background:rgba(56, 189, 248, 0.15); border:1px solid rgba(56, 189, 248, 0.4); display:flex; align-items:center; justify-content:center; font-size:20px;">
+            📚
+          </div>
+          <div>
+            <h2 style="margin:0; font-size:18px; color:#38bdf8;">Policy &amp; Doctrine Library</h2>
+            <div class="panel-hint" style="margin:0;">Uploaded disaster and risk management policies from the disaster-recovery folder. Pick a policy to focus the Gemma review, or leave it on all policies.</div>
+          </div>
+        </div>
+        <span class="pill" id="policyCountPill" style="border-color:rgba(56, 189, 248, 0.4); color:#7dd3fc;">Loading...</span>
+      </div>
+      <div id="policyDropdownGrid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap:14px;"></div>
+      <div id="policySelectionInfo" style="margin-top:12px; font-size:12.5px; color:#94a3b8;"></div>
+    </div>
+
     <!-- FULL WIDTH BOTTOM PANEL: Gemma Sovereign Epistemic Command Console -->
     <div class="panel-box" style="margin-top:20px; border-color:rgba(16, 185, 129, 0.4); background:linear-gradient(180deg, #0d1624 0%, #080d17 100%);">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom:1px solid rgba(16, 185, 129, 0.2); padding-bottom:12px; margin-bottom:16px;">
@@ -741,11 +759,14 @@
       </div>
 
       <div style="margin-bottom:14px;">
-        <label style="font-size:12.5px; font-weight:700; color:#cbd5e1; display:block; margin-bottom:6px;">Commander Field Observations & Situational Context (Optional):</label>
+        <label style="font-size:12.5px; font-weight:700; color:#cbd5e1; display:block; margin-bottom:6px;">Threat scenario, pathogen or question (Gemma searches the ingested policies and scientific library, then cites the sources):</label>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <input type="text" id="showroomNotes" placeholder="e.g. Simultaneous power grid freeze and election disinformation surge in Gauteng..." style="flex:1; min-width:320px; padding:10px 14px; background:#05080f; border:1px solid var(--border-color); border-radius:8px; color:#fff; font-size:13.5px;">
+          <input type="text" id="showroomNotes" placeholder="e.g. COVID-19: how to detect and stop the next wave before it becomes a crisis..." style="flex:1; min-width:320px; padding:10px 14px; background:#05080f; border:1px solid var(--border-color); border-radius:8px; color:#fff; font-size:13.5px;">
           <button class="btn btn-gemma" id="btnRunGemmaShowroom" style="padding:10px 24px; font-size:14px; flex-shrink:0;">
             🧠 Mobilize Gemma Strategic Intervention
+          </button>
+          <button class="btn" type="button" onclick="mobilizeGemmaIntervention(this)" style="padding:10px 18px; font-size:13px; flex-shrink:0; background:#0f172a; color:#38bdf8; border:1px solid #38bdf8; border-radius:8px; font-weight:700; cursor:pointer;">
+            📄 Full Planetary Report (HTML + PDF)
           </button>
         </div>
       </div>
@@ -775,6 +796,7 @@
         <div class="report-content" id="showroomReportContent" style="padding:20px; font-size:13.5px; line-height:1.7; color:#f1f5f9; white-space:pre-wrap; max-height:560px; overflow-y:auto; font-family:'Segoe UI', system-ui, sans-serif;">
           Generating directive...
         </div>
+        <div id="showroomReportSources" style="display:none; padding:12px 20px; border-top:1px solid rgba(16, 185, 129, 0.2); font-size:12px; color:#94a3b8; line-height:1.6;"></div>
       </div>
     </div>
         <!-- FULL WIDTH BOTTOM PANEL 2: ISO-3166 Sovereign Rupture Matrix & Cascading Mechanics -->
@@ -1045,11 +1067,78 @@
   let activeId = "P1";
   let activeSeverity = 1.0;
 
+  let policyDocs = [];
+  let selectedPolicyFile = "";
+  let selectedPolicyTitle = "";
+
   function initShowroom() {
     renderCategoryStrip();
     renderConcertina();
     calcGaussianPlot();
     recalcSovereignCascade();
+    loadPolicyLibrary();
+  }
+
+  async function loadPolicyLibrary() {
+    const grid = document.getElementById("policyDropdownGrid");
+    const pill = document.getElementById("policyCountPill");
+    if (!grid) return;
+    try {
+      const res = await fetch("/api/threats/policy-library");
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.detail || data.error || "load failed");
+      policyDocs = [];
+      grid.innerHTML = "";
+      (data.groups || []).forEach(group => {
+        const wrap = document.createElement("div");
+        wrap.style.cssText = "background:rgba(0,0,0,0.25); border:1px solid var(--border-color); border-radius:10px; padding:12px;";
+        const label = document.createElement("div");
+        label.style.cssText = "font-size:12px; font-weight:800; color:#7dd3fc; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;";
+        label.textContent = `${group.name} (${group.documents.length})`;
+        const select = document.createElement("select");
+        select.id = `policySelect_${group.name.replace(/\s+/g, "_")}`;
+        select.style.cssText = "width:100%; padding:8px 10px; background:#05080f; border:1px solid var(--border-color); border-radius:8px; color:#e2e8f0; font-size:12.5px;";
+        const none = document.createElement("option");
+        none.value = "";
+        none.textContent = "— All policies (no focus) —";
+        select.appendChild(none);
+        group.documents.forEach(doc => {
+          const opt = document.createElement("option");
+          opt.value = doc.file;
+          opt.textContent = doc.file.replace(/\.pdf$/i, "") + (doc.ingested ? " ✓" : " (not ingested)");
+          opt.dataset.title = doc.doc_title || doc.file;
+          select.appendChild(opt);
+          policyDocs.push(doc);
+        });
+        select.addEventListener("change", () => {
+          const doc = policyDocs.find(d => d.file === select.value);
+          selectedPolicyFile = doc ? doc.file : "";
+          selectedPolicyTitle = doc ? (doc.doc_title || doc.file) : "";
+          updatePolicyInfo();
+        });
+        wrap.appendChild(label);
+        wrap.appendChild(select);
+        grid.appendChild(wrap);
+      });
+      const ingested = policyDocs.filter(d => d.ingested).length;
+      pill.textContent = `${policyDocs.length} PDFs · ${ingested} ingested`;
+      updatePolicyInfo();
+    } catch (err) {
+      pill.textContent = "Library unavailable";
+      grid.innerHTML = `<div style="font-size:12.5px; color:#fca5a5;">Could not load the policy library: ${err.message || err}</div>`;
+    }
+  }
+
+  function updatePolicyInfo() {
+    const info = document.getElementById("policySelectionInfo");
+    if (!info) return;
+    if (!selectedPolicyFile) {
+      info.innerHTML = "Focus: <strong>all ingested policies and literature</strong>. Gemma retrieves the most relevant passages for your scenario.";
+      return;
+    }
+    const doc = policyDocs.find(d => d.file === selectedPolicyFile);
+    info.innerHTML = `Focus policy: <a href="${doc.url}" target="_blank" rel="noopener" style="color:#38bdf8; text-decoration:underline;">${doc.file}</a> ` +
+      (doc.ingested ? `· <span style="color:#6ee7b7;">ingested</span>` : `· <span style="color:#fca5a5;">not ingested (selected only)</span>`);
   }
 
   function renderCategoryStrip() {
@@ -1230,48 +1319,44 @@
     btn.disabled = true;
     btn.textContent = "🧠 Gemma :8100 Reasoning...";
     box.style.display = "block";
-    content.textContent = "Connecting to local Gemma ONNX engine on port 8100... Forensic cross-examination underway...";
+    content.textContent = "Retrieving relevant passages from the ingested policies and scientific library, then asking local Gemma (:8100)...";
+    const sourcesEl = document.getElementById("showroomReportSources");
+    sourcesEl.style.display = "none";
+    sourcesEl.textContent = "";
 
     const notes = document.getElementById("showroomNotes").value;
     try {
-      let directive;
-      try {
-        const res = await fetch("/api/threats/gemma-countermeasure", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            category_id: activeId,
-            severity_scaler: activeSeverity,
-            commander_notes: notes,
-            country_matrix: getActiveSovereignCascadeState()
-          })
-        });
-        const data = await res.json();
-        if (data.ok) directive = data.directive;
-      } catch (e) { /* fallback */ }
-
-      if (!directive) {
-        // High-rigor sovereign benchmark fallback
-        const cat = CATALOG[activeId];
-        directive = `**SOVEREIGN STRATEGIC DIRECTIVE (FALLBACK BENCHMARK)**
-*Gemma Epistemic Intelligence · Grounded in the 100-Year Sentinari Constitution*
-
-### 1. EXOGENOUS SYSTEMIC RUPTURE ASSESSMENT
-The observed category **${cat.category}** (${cat.priority}) exhibits compound empirical weighting of ${cat.weight_pct}%. Under the active ISO-3166 matrix (UKR ${(sovereignState.ukr*100).toFixed(0)}%, ISR ${(sovereignState.isr*100).toFixed(0)}%, TWN ${(sovereignState.twn*100).toFixed(0)}%, SUD ${(sovereignState.sud*100).toFixed(0)}%), Southern Africa (ZAF) experiences an active critical mineral cascade multiplier of ${document.getElementById("lblActiveMult").textContent || "1.29x"}, driving global Civil Rupture Exposure to ${document.getElementById("valMatrixCivilRupture").textContent || "58.4%"}. Under the calibrated severity multiplier of ${activeSeverity.toFixed(2)}, the probability density curve projects an inflection threshold. The persistence of topological H1 cycles indicates structural coupling between active nodes rather than isolated variance.
-
-### 2. CRITICAL INFRASTRUCTURE HARDENING DIRECTIVE
-- **SCADA & Power Transmission**: Enact automated deterministic breaker air-gaps on high-voltage lines.
-- **Telecom & Fiber Relays**: Route secondary telemetry through local optical bypass rings.
-- **Water Infrastructure**: Provision 72-hour isolated gravity-fed reservoir storage.
-
-### 3. SOVEREIGN EPISTEMIC DEFENSE PROTOCOL
-- Cross-verify incoming telemetry streams against the 14 open API registries.
-- Retain immutable local audit logs in SQLite WAL mode to guarantee zero-data-loss during power interruptions.
-
-### 4. 100-YEAR CONSTITUTIONAL MANDATE
-Pursuant to Article III (The Primacy of Human Dignity) and Article VII (Sovereign Operational Independence), all autonomous containment directives must prioritize civilian continuity and local community resilience over centralized panic protocols.`;
+      const res = await fetch("/api/threats/gemma-countermeasure", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category_id: activeId,
+          severity_scaler: activeSeverity,
+          scenario: notes,
+          policy_file: selectedPolicyFile,
+          policy_title: selectedPolicyTitle,
+          country_matrix: getActiveSovereignCascadeState()
+        })
+      });
+      let data;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok || !data || !data.ok) {
+        const msg = (data && (data.detail || data.error)) || `HTTP ${res.status}`;
+        content.textContent = `Gemma request failed: ${msg}`;
+        return;
       }
-
-      content.textContent = directive;
+      content.textContent = data.directive || "Gemma returned an empty directive.";
+      const sources = data.sources || [];
+      if (sources.length) {
+        sourcesEl.innerHTML = "<strong>Retrieved sources:</strong><br>" + sources.map(s =>
+          `${s.id} — ${s.title || "Untitled"}${s.scientific_field ? ` (${s.scientific_field})` : ""}`
+        ).join("<br>");
+        sourcesEl.style.display = "block";
+      } else {
+        sourcesEl.innerHTML = "<strong>Retrieved sources:</strong> none matched this scenario.";
+        sourcesEl.style.display = "block";
+      }
+    } catch (err) {
+      content.textContent = `Gemma request failed: ${err.message || err}`;
     } finally {
       btn.disabled = false;
       btn.textContent = "🧠 Mobilize Gemma Strategic Intervention";

@@ -1,7 +1,7 @@
 # Sentinari CadQuery pipeline
 
 CadQuery is installed into Sentinari's existing `.venv` as an editable package
-from `D:\sentinari\cadquery`. The local source checkout is intentionally kept
+from `E:\sentinari\cadquery`. The local source checkout is intentionally kept
 separate from the report renderer.
 
 ## Smoke test
@@ -34,7 +34,7 @@ validated product requirements.
 
 ## Optional Blender animation
 
-The portable Blender installation at `D:\sentinari\blender` is supported. Run:
+The portable Blender installation at `E:\sentinari\blender` is supported. Run:
 
 ```powershell
 .\scripts\run_pattern_257_blender.bat

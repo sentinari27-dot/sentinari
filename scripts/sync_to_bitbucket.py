@@ -18,7 +18,7 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-ROOT = Path(r"D:\Sentinari")
+ROOT = Path(r"E:\Sentinari")
 DOCS = ROOT / "docs"
 DATA = ROOT / "data"
 

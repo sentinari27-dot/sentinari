@@ -4,7 +4,7 @@ Inject Three.js CDN and Surgeon 3D Recall Deck into templates/vision_workspace.h
 
 from pathlib import Path
 
-WORKSPACE_PATH = Path(r"D:\Sentinari\templates\vision_workspace.html")
+WORKSPACE_PATH = Path(r"E:\Sentinari\templates\vision_workspace.html")
 
 def inject_surgeon_deck():
     html = WORKSPACE_PATH.read_text(encoding="utf-8")

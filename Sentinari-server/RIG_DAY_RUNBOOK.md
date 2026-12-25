@@ -24,7 +24,7 @@ runbook makes rig day a copy-paste job.
   conversion, `models/gemma-12b-onnx` (~7–8 GB) can ride BACK to this
   Windows box: `execution_provider: cpu` here serves it slowly but
   honestly, and the learning needle moves on BOTH machines — still 100%
-  Enigma (onnxruntime-genai only; no Ollama, no cloud, no new runtime).
+  Sentinari local inference (onnxruntime-genai only; no Ollama, no cloud, no new runtime).
 - **Gateway step added (§74g/§74h):** rig day ends with the 'sentinari'
   provider in app/llm_gateway.py speaking /api/inference/chat, one
   firewall allowlist line (security.llm_firewall.allowed_runtime_providers),

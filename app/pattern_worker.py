@@ -26,6 +26,7 @@ from typing import Any
 
 from .db import library_connection
 from .llm_gateway import LLMGatewayError, get_gateway
+from .victus_engine import get_active_signposts_block
 from .pattern_lexicon import scan_document_text
 from .pattern_store import (
     ensure_pattern_store,
@@ -290,10 +291,16 @@ def extract_document(
                 "directly addressing or illuminating this requested focus."
             )
             crisis_line = f"{crisis_line}{focus_line}"
+        system_prompt = EXTRACTION_SYSTEM_PROMPT
+        signpost_block = get_active_signposts_block(
+            domain=str(primary_chunk.get("field") or "GLOBAL")
+        )
+        if signpost_block:
+            system_prompt = f"{system_prompt}\n{signpost_block}"
         try:
             reply = gateway.chat_json(
                 [
-                    {"role": "system", "content": EXTRACTION_SYSTEM_PROMPT},
+                    {"role": "system", "content": system_prompt},
                     {
                         "role": "user",
                         "content": EXTRACTION_USER_TEMPLATE.format(
@@ -514,10 +521,14 @@ def synthesize_cross_domain(*, max_pairs: int = 6, focus_topic: str = "") -> dic
         if focus_topic.strip()
         else ""
     )
+    synthesis_system_prompt = SYNTHESIS_SYSTEM_PROMPT
+    signpost_block = get_active_signposts_block(domain="GLOBAL")
+    if signpost_block:
+        synthesis_system_prompt = f"{synthesis_system_prompt}\n{signpost_block}"
     try:
         reply = gateway.chat_json(
             [
-                {"role": "system", "content": SYNTHESIS_SYSTEM_PROMPT},
+                {"role": "system", "content": synthesis_system_prompt},
                 {
                     "role": "user",
                     "content": (

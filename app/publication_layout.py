@@ -115,6 +115,18 @@ body {
   color: #334155;
   margin-top: 8px;
 }
+.pub-caption.pub-caption-top {
+  margin-top: 0;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.pub-source {
+  font-family: "Segoe UI", sans-serif;
+  font-size: 8.5pt;
+  color: #475569;
+  margin-top: 8px;
+  font-style: italic;
+}
 table.data-table {
   width: 100%;
   border-collapse: collapse;

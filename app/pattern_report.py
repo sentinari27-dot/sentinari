@@ -334,9 +334,11 @@ def _citation_items_for_pattern(
         except Exception:
             pass
 
-    for idx, item in enumerate(items_out, start=1):
-        item["citation_key"] = f"[{idx}]"
-    return items_out[:max_items]
+    from .apa7 import sort_references
+    items_out = sort_references(items_out[:max_items])
+    for item in items_out:
+        item.pop("citation_key", None)
+    return items_out
 
 
 def _citations_for_pattern(pattern: dict[str, Any], *, include_field_sources: bool = True) -> list[str]:
@@ -486,7 +488,7 @@ def render_report_text(report: dict[str, Any]) -> str:
             lines.append(_wrap(f"{s['name']} ({s['source_type']}, {s['files']} document(s)){url}"))
     if report["works_cited"]:
         lines.append("")
-        lines.append("WORKS CITED (APA 7th ed.)")
+        lines.append("REFERENCES (APA 7th ed.)")
         lines.append("-" * 60)
         for ref in report["works_cited"]:
             lines.append(_wrap(ref))
@@ -531,7 +533,7 @@ def render_report_html(report: dict[str, Any], is_admin: bool = False) -> str:
     works = ""
     if report["works_cited"]:
         items = "".join(f"<li>{e(r)}</li>" for r in report["works_cited"])
-        works = f"<section><h2>Works Cited (APA 7th ed.)</h2><ol class='apa'>{items}</ol></section>"
+        works = f"<section><h2>References (APA 7th ed.)</h2><ul class='apa'>{items}</ul></section>"
 
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">

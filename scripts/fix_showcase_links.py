@@ -4,9 +4,9 @@ import sys
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 FILES = [
-    "D:/Sentinari/docs/index.html",
-    "D:/Sentinari/index.html",
-    "D:/Sentinari/showcase_portal/index.html"
+    "E:/Sentinari/docs/index.html",
+    "E:/Sentinari/index.html",
+    "E:/Sentinari/showcase_portal/index.html"
 ]
 
 for p in FILES:

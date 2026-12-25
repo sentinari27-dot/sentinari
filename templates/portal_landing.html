@@ -805,6 +805,29 @@
       box-shadow: 0 8px 30px rgba(225, 29, 72, 0.75), 0 0 20px rgba(244, 63, 94, 0.6);
       background: linear-gradient(135deg, #f43f5e, #e11d48);
     }
+    .fab-screen-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #0e7490, #2563eb);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      font-size: 0.88rem;
+      border: 1px solid rgba(186, 230, 253, 0.4);
+      cursor: pointer;
+    }
+    .fab-record-status {
+      max-width: 330px;
+      color: #dbeafe;
+      font-size: 0.72rem;
+      text-align: right;
+      background: rgba(10, 18, 32, 0.9);
+      border-radius: 8px;
+      padding: 6px 9px;
+    }
     .fab-pulse-dot {
       width: 10px;
       height: 10px;
@@ -3181,6 +3204,10 @@
       <span style="font-size:1.1rem;">🎥</span>
       <span>Record Video Tour</span>
     </a>
+    <button type="button" class="fab-screen-btn" id="landingRecordDesktop">🖥 Record Entire Desktop</button>
+    <input type="file" id="landingVideoUpload" accept="video/mp4,video/webm,video/quicktime,.m4v" hidden>
+    <button type="button" class="fab-screen-btn" id="landingUploadVideo">📁 Upload Existing Video</button>
+    <div class="fab-record-status" id="landingRecordStatus">Choose Entire screen in the browser picker to record all desktop content.</div>
     <button type="button" class="fab-chat-btn" id="btnToggleCoPilot" onclick="toggleCoPilotModal()" title="Ask Sentinari Sovereign Co-Pilot">
       <span style="font-size:1.1rem;">🤖</span>
       <span>Ask Co-Pilot</span>
@@ -3218,6 +3245,89 @@
   </div>
 
   <script>
+    (() => {
+      const recordButton = document.getElementById('landingRecordDesktop');
+      const uploadButton = document.getElementById('landingUploadVideo');
+      const uploadInput = document.getElementById('landingVideoUpload');
+      const status = document.getElementById('landingRecordStatus');
+      if (!recordButton || !uploadButton || !uploadInput || !status) return;
+      let recorder = null;
+      let displayStream = null;
+      let chunks = [];
+
+      async function uploadVideo(blob, filename) {
+        const form = new FormData();
+        form.append('file', blob, filename);
+        status.textContent = `Saving ${filename}…`;
+        const response = await fetch('/api/playground/video/upload', { method: 'POST', body: form });
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.detail || 'Video upload failed.');
+        status.textContent = `Saved in: ${data.storage_path}`;
+      }
+
+      recordButton.addEventListener('click', async () => {
+        if (recorder?.state === 'recording') {
+          recorder.stop();
+          recordButton.disabled = true;
+          recordButton.textContent = '⏳ Saving recording…';
+          return;
+        }
+        if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) {
+          status.textContent = 'This browser does not support desktop capture.';
+          return;
+        }
+        try {
+          displayStream = await navigator.mediaDevices.getDisplayMedia({
+            video: { frameRate: { ideal: 30 }, displaySurface: 'monitor' },
+            audio: true,
+            preferCurrentTab: false
+          });
+          const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+            .find((type) => MediaRecorder.isTypeSupported(type));
+          chunks = [];
+          recorder = new MediaRecorder(displayStream, mimeType ? { mimeType } : undefined);
+          recorder.ondataavailable = (event) => { if (event.data?.size) chunks.push(event.data); };
+          recorder.onstop = async () => {
+            try {
+              await uploadVideo(new Blob(chunks, { type: recorder.mimeType || 'video/webm' }), `desktop_recording_${Date.now()}.webm`);
+            } catch (error) {
+              status.textContent = `Could not save recording: ${error.message}`;
+            } finally {
+              displayStream?.getTracks().forEach((track) => track.stop());
+              displayStream = null;
+              recordButton.disabled = false;
+              recordButton.textContent = '🖥 Record Entire Desktop';
+            }
+          };
+          displayStream.getVideoTracks()[0]?.addEventListener('ended', () => {
+            if (recorder?.state === 'recording') recorder.stop();
+          }, { once: true });
+          recorder.start(1000);
+          recordButton.textContent = '⏹ Stop Desktop Recording';
+          status.textContent = 'Recording. Select Entire screen in the browser picker to capture the whole desktop.';
+        } catch (error) {
+          status.textContent = `Screen recording was not started: ${error.message}`;
+        }
+      });
+
+      uploadButton.addEventListener('click', () => uploadInput.click());
+      uploadInput.addEventListener('change', async () => {
+        const file = uploadInput.files?.[0];
+        if (!file) return;
+        try {
+          await uploadVideo(file, file.name);
+        } catch (error) {
+          status.textContent = `Upload failed: ${error.message}`;
+        } finally {
+          uploadInput.value = '';
+        }
+      });
+      fetch('/api/playground/video/storage')
+        .then((response) => response.json())
+        .then((data) => { if (data.ok) status.textContent = `Video folder: ${data.storage_path}`; })
+        .catch(() => {});
+    })();
+
     function toggleCoPilotModal() {
       const el = document.getElementById('copilotDrawer');
       if (el) {

@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 SETTINGS_PATH = Path(__file__).resolve().parent / "inference_settings.yaml"
 LLAMA_BACKEND_URL = "http://127.0.0.1:8101"
-GGUF_MODEL_PATH = r"D:\sentinari\Gemma\gemma-4-12B-it-qat-q4_0-gguf\gemma-4-12b-it-qat-q4_0.gguf"
+GGUF_MODEL_PATH = r"E:\sentinari\Gemma\gemma-4-12B-it-qat-q4_0-gguf\gemma-4-12b-it-qat-q4_0.gguf"
 
 
 def _load_settings() -> dict[str, Any]:
@@ -310,7 +310,7 @@ def inference_chat(request: ChatRequest) -> dict[str, Any]:
         else:
             reply = (
                 "[Sentinari inference: local Gemma 4 backend (:8101) not started yet. "
-                "Please double-click D:\\sentinari\\START_GEMMA4.bat first.]"
+                "Please double-click E:\\sentinari\\START_GEMMA4.bat first.]"
             )
             engine_label = "degraded-stub"
             _bump("stub_replies")

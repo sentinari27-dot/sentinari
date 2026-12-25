@@ -63,6 +63,7 @@ UI_TARGETS = {
     "/ui/gemma-direct": "chat.html",
     "/ui/chat": "research-chat.html",
     "/ui/gemma-ide": "gemma-ide.html",
+    "/ui/db-peer-review": "db-peer-review.html",
     "/ui/qualia": "qualia.html",
     "/ui/a1-logs": "a1-logs.html",
     "/ui/learning": "learning.html",
@@ -121,6 +122,7 @@ BUILD_PAGES = [
     ("learning_workspace.html", "learning.html", "/ui/learning", False, ""),
     ("patterns_workspace.html", "patterns.html", "/ui/patterns", False, "patterns"),
     ("gemma_ide.html", "gemma-ide.html", "/ui/gemma-ide", True, ""),
+    ("db_peer_review_workspace.html", "db-peer-review.html", "/ui/db-peer-review", True, ""),
     ("model_deviation_lab.html", "model-lab.html", "/ui/model-lab", True, ""),
     ("sentinari_start_console.html", "start.html", "/ui/start", False, ""),
     ("admin_console.html", "admin.html", "/ui/admin", True, ""),
@@ -309,7 +311,7 @@ def build_page(template_name: str, out_name: str, route: str, inject_rail: bool,
             "loadSTLModel('./27_Apert syndrome.stl');",
         )
     if template_name == "gemma_ide.html":
-        html = html.replace("D:/sentinari", "the approved local workspace")
+        html = html.replace("E:/sentinari", "the approved local workspace")
 
     if inject_rail:
         html = inject_left_rail(html, out_name)

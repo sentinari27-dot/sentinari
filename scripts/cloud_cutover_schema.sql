@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS chunks (
     token_estimate INT DEFAULT 0,
     chunk_hash TEXT NOT NULL DEFAULT '',
     metadata JSONB DEFAULT '{}'::jsonb,
-    embedding vector(768), -- Strict binary vector coordinate replacing SQLite JSON bloat
+    embedding vector(1024), -- Qwen3-Embedding-0.6B native output dimension
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -121,34 +121,6 @@ CREATE TABLE IF NOT EXISTS pattern_evidence (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 4. OPERATIONAL STATE & QUALIA MEMORY
-CREATE TABLE IF NOT EXISTS chat_sessions (
-    id TEXT PRIMARY KEY,
-    title TEXT,
-    mode TEXT DEFAULT 'standard',
-    scientific_field TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS chat_messages (
-    id BIGSERIAL PRIMARY KEY,
-    session_id TEXT NOT NULL REFERENCES chat_sessions(id) ON DELETE CASCADE,
-    role TEXT NOT NULL,
-    content TEXT NOT NULL,
-    qualia_state JSONB DEFAULT '{}'::jsonb,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS qualia_history (
-    id BIGSERIAL PRIMARY KEY,
-    session_id TEXT,
-    step_index INT DEFAULT 0,
-    s_vector JSONB NOT NULL,
-    a_vector JSONB NOT NULL,
-    q_vector JSONB NOT NULL,
-    stability_index REAL NOT NULL,
-    anxiety_level REAL NOT NULL,
-    gemma_gate_open BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+-- Operational application tables are created from app/db.py at migration
+-- time. Keeping a second hand-maintained definition here drifted from the
+-- SQLite application schema and caused data/table incompatibilities.

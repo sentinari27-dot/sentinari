@@ -1,6 +1,6 @@
 """Sentinari High-Performance Vector Staging & Article V Telemetry Pipeline.
 
-Stages 768-d embeddings from SQLite (which took ~7 GB of JSON string bloat)
+Stages stored embeddings from SQLite (which took ~7 GB of JSON string bloat)
 into memory-mapped NumPy binary arrays (.npy).
 Enables sub-50ms vector searches without SQLite read/write lock contention.
 """
@@ -21,8 +21,8 @@ from typing import Any
 
 import numpy as np
 
-DEFAULT_DB_PATH = Path(r"D:\Sentinari\data\sentinari.db")
-DEFAULT_INDEX_DIR = Path(r"D:\Sentinari\data\rag_index")
+DEFAULT_DB_PATH = Path(r"E:\Sentinari\data\sentinari.db")
+DEFAULT_INDEX_DIR = Path(r"E:\Sentinari\data\rag_index")
 
 _NUMBER_RE = re.compile(
     r"[-+]?\d+(?:\.\d+)?(?:\s*(?:%|percent|kg|km|ms|s|GHz|MHz|MB|GB|K|°C|mol))?",
@@ -58,8 +58,23 @@ def stage_vectors_to_numpy(
         conn.close()
         return {"total_embedded": 0}
 
-    # Preallocate NumPy arrays to keep memory flat (~1.37 GB total)
-    vector_dim = 768
+    # Derive the vector width from stored data so the staging tool cannot
+    # silently discard the active embedding model's vectors.
+    sample = conn.execute(
+        "SELECT embedding_json FROM chunks WHERE embedding_json IS NOT NULL AND length(embedding_json) > 10 ORDER BY id LIMIT 1"
+    ).fetchone()
+    if not sample:
+        conn.close()
+        return {"total_embedded": 0}
+    try:
+        vector_dim = len(json.loads(sample[0]))
+    except Exception as exc:
+        conn.close()
+        raise RuntimeError("The first stored embedding is not valid JSON.") from exc
+    if vector_dim <= 0:
+        conn.close()
+        raise RuntimeError("The first stored embedding has no dimensions.")
+    # Preallocate NumPy arrays to keep memory flat.
     print(f"[*] Preallocating float32 array: shape=({total_embedded:,}, {vector_dim})...")
     vectors = np.zeros((total_embedded, vector_dim), dtype=np.float32)
     chunk_ids = np.zeros(total_embedded, dtype=np.int64)

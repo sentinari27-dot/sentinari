@@ -12,7 +12,7 @@ import hashlib
 from pathlib import Path
 from datetime import datetime, timezone
 
-DB_PATH = Path(r"D:\Sentinari\data\sentinari.db")
+DB_PATH = Path(r"E:\Sentinari\data\sentinari.db")
 CATALOG_PATH = Path(r"E:\PrintAnatomy\catalog.json")
 
 def ingest_printanatomy():

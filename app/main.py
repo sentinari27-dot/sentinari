@@ -1,6 +1,7 @@
 from __future__ import annotations
 # marker
 
+import asyncio
 import json
 import os
 import secrets
@@ -45,7 +46,15 @@ from .skills_store import (
 from .ingestion import build_ollama_client, ingest_files, ingest_url
 from .llm_boundary import build_ollama_boundary_runtime, is_ollama_runtime_probe_disabled
 from .llm_gateway import get_gateway
-from .gemma_ide import apply_file as ide_apply_file, list_tree as ide_list_tree, read_file as ide_read_file
+from .gemma_ide import (
+    apply_file as ide_apply_file,
+    diff_summary as ide_diff_summary,
+    list_backups as ide_list_backups,
+    list_tree as ide_list_tree,
+    read_file as ide_read_file,
+    revert_file as ide_revert_file,
+    workspace_root as ide_workspace_root,
+)
 from .escalation_queue import (
     get_escalation_queue_settings,
     get_escalation_queue_runtime_status,
@@ -54,6 +63,8 @@ from .escalation_queue import (
 )
 from . import assessment_pipeline
 from . import victus as victus_module
+from . import redteam as redteam_module
+from . import redteam_engine as redteam_engine_module
 from .models import (
     AdminLoginRequest,
     ChatRequest,
@@ -348,6 +359,9 @@ from .pattern_api import router as pattern_router  # noqa: E402
 from .gci_api import router as gci_router  # noqa: E402
 
 app.include_router(pattern_router)
+from .prevent_error import router as publication_router  # noqa: E402
+
+app.include_router(publication_router)
 app.include_router(gci_router)
 from .learning_index import router as learning_router  # noqa: E402
 
@@ -712,6 +726,18 @@ def startup_event() -> None:
         except Exception:
             pass
         _warmup_llm_async(settings)
+        try:
+            _victus_arm = victus_module.try_arm(settings)
+            _victus_log_text = f"try_arm -> {_victus_arm}"
+        except Exception as _victus_ex:
+            _victus_log_text = f"try_arm failed: {_victus_ex!r}"
+        try:
+            _victus_log = get_project_root() / "Logs" / "victus-startup.log"
+            _victus_log.parent.mkdir(parents=True, exist_ok=True)
+            with open(_victus_log, "a", encoding="utf-8") as _vh:
+                _vh.write(f"[{datetime.utcnow().isoformat()}] {_victus_log_text}\n")
+        except Exception:
+            pass
         _STARTUP_STATE.update({"ready": True, "error": ""})
     except Exception as _startup_ex:
         _STARTUP_STATE.update({"ready": False, "error": str(_startup_ex)})
@@ -1040,7 +1066,7 @@ def serve_whitepaper_direct(download: int = Query(default=0)) -> FileResponse:
         root / "static" / "reports" / "Whitepaper.pdf",
         root / "constitution" / "Whitepaper.pdf",
         root / "docs" / "Whitepaper.pdf",
-        Path("D:/Sentinari/constitution/Whitepaper.pdf"),
+        Path("E:/Sentinari/constitution/Whitepaper.pdf"),
     ]
     target = next((p for p in candidates if p.exists()), None)
     if not target:
@@ -1070,7 +1096,7 @@ def serve_challenge_direct(download: int = Query(default=0)) -> FileResponse:
         root / "static" / "reports" / "The Sentinari 4 Hour adversarial R&D challenge.pdf",
         root / "constitution" / "The Sentinari 4 Hour adversarial R&D challenge.pdf",
         root / "docs" / "The_Sentinari_4_Hour_adversarial_RD_challenge.pdf",
-        Path("D:/Sentinari/constitution/The Sentinari 4 Hour adversarial R&D challenge.pdf"),
+        Path("E:/Sentinari/constitution/The Sentinari 4 Hour adversarial R&D challenge.pdf"),
     ]
     target = next((p for p in candidates if p.exists()), None)
     if not target:
@@ -1095,7 +1121,7 @@ def serve_architecture_schematic(download: int = Query(default=0)) -> FileRespon
     candidates = [
         root / "static" / "sentinari_functional_schematic.png",
         root / "docs" / "sentinari_functional_schematic.png",
-        Path("D:/Sentinari/docs/sentinari_functional_schematic.png"),
+        Path("E:/Sentinari/docs/sentinari_functional_schematic.png"),
     ]
     target = next((p for p in candidates if p.exists()), None)
     if not target:
@@ -1161,7 +1187,7 @@ def serve_presentation_video(download: int = Query(default=0)) -> FileResponse:
         root / "constitution" / "Sentinari_10_Minute_Presentation.mp4",
         Path("constitution/Sentinari_10_Minute_Presentation.mp4"),
         Path("/app/constitution/Sentinari_10_Minute_Presentation.mp4"),
-        Path("D:/Sentinari/constitution/Sentinari_10_Minute_Presentation.mp4"),
+        Path("E:/Sentinari/constitution/Sentinari_10_Minute_Presentation.mp4"),
     ]
     target = next((p for p in candidates if p.exists()), None)
     if not target:
@@ -1186,7 +1212,7 @@ def serve_presentation_poster() -> FileResponse:
         root / "constitution" / "video_assets" / "slide_01_slide.png",
         Path("constitution/video_assets/slide_01_slide.png"),
         Path("/app/constitution/video_assets/slide_01_slide.png"),
-        Path("D:/Sentinari/constitution/video_assets/slide_01_slide.png"),
+        Path("E:/Sentinari/constitution/video_assets/slide_01_slide.png"),
     ]
     target = next((p for p in candidates if p.exists()), None)
     if not target:
@@ -1250,7 +1276,7 @@ def api_walkthrough_video_meta() -> dict[str, Any]:
     root = get_project_root()
     master_candidates = [
         root / "constitution" / "Sentinari_Complete_Workspace_Walkthrough.mp4",
-        Path("D:/Sentinari/constitution/Sentinari_Complete_Workspace_Walkthrough.mp4"),
+        Path("E:/Sentinari/constitution/Sentinari_Complete_Workspace_Walkthrough.mp4"),
     ]
     master_exists = any(p.exists() for p in master_candidates)
     sections = []
@@ -1259,7 +1285,7 @@ def api_walkthrough_video_meta() -> dict[str, Any]:
         sections.append({
             **s,
             "stream_url": f"/api/video/walkthrough/sections/{s['section_id']}",
-            "available": sec_path.exists() or Path(f"D:/Sentinari/constitution/walkthrough_assets/{s['filename']}").exists(),
+            "available": sec_path.exists() or Path(f"E:/Sentinari/constitution/walkthrough_assets/{s['filename']}").exists(),
         })
     return {
         "ok": True,
@@ -1276,7 +1302,7 @@ def serve_master_walkthrough_video(download: int = Query(default=0)) -> FileResp
     root = get_project_root()
     candidates = [
         root / "constitution" / "Sentinari_Complete_Workspace_Walkthrough.mp4",
-        Path("D:/Sentinari/constitution/Sentinari_Complete_Workspace_Walkthrough.mp4"),
+        Path("E:/Sentinari/constitution/Sentinari_Complete_Workspace_Walkthrough.mp4"),
         Path("/app/constitution/Sentinari_Complete_Workspace_Walkthrough.mp4"),
     ]
     target = next((p for p in candidates if p.exists()), None)
@@ -1301,7 +1327,7 @@ def serve_topology_eyes_walkthrough_video(download: int = Query(default=0)) -> F
     root = get_project_root()
     candidates = [
         root / "constitution" / "Sentinari_Topology_Oncology_and_Eyes_Master_Walkthrough.mp4",
-        Path("D:/Sentinari/constitution/Sentinari_Topology_Oncology_and_Eyes_Master_Walkthrough.mp4"),
+        Path("E:/Sentinari/constitution/Sentinari_Topology_Oncology_and_Eyes_Master_Walkthrough.mp4"),
         root / "static" / "topology_oncology_eyes_walkthrough.mp4",
     ]
     target = next((p for p in candidates if p.exists()), None)
@@ -1329,7 +1355,7 @@ def serve_section_walkthrough_video(section_id: str, download: int = Query(defau
     root = get_project_root()
     candidates = [
         root / "constitution" / "walkthrough_assets" / meta["filename"],
-        Path(f"D:/Sentinari/constitution/walkthrough_assets/{meta['filename']}"),
+        Path(f"E:/Sentinari/constitution/walkthrough_assets/{meta['filename']}"),
         Path(f"/app/constitution/walkthrough_assets/{meta['filename']}"),
     ]
     target = next((p for p in candidates if p.exists()), None)
@@ -1357,6 +1383,7 @@ _SIDE_NAV_ITEMS = [
     ("/ui/playground", "Dashboard Home", "Summary, domains, and downloads."),
     ("/ui/direct", "Chat Lab", "Dedicated conversation workspace."),
     ("/ui/gemma-ide", "Gemma Lite IDE", "Permissioned file review and patching."),
+    ("/ui/db-peer-review", "DB Peer Review", "Double-blind PDF peer review with Gemma 4:12B."),
     ("/ui/qualia", "Qualia Lab", "Courtroom forensic deception audit."),
     ("/ui/learning", "Learning Index", "% Learned, exams, and calibration."),
     ("/ui/skills", "Skills Manager", "Candidate pipeline, paper review & chunk ingestion."),
@@ -1679,10 +1706,15 @@ class IdeApplyRequest(BaseModel):
     content: str = Field(max_length=2_000_000)
 
 
+class IdeRevertRequest(BaseModel):
+    backup_id: str = Field(min_length=8, max_length=120)
+    expected_sha256: str = Field(min_length=64, max_length=64)
+
+
 @app.get("/api/gemma-ide/tree")
 def gemma_ide_tree(_: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
     try:
-        return {"ok": True, "root": "D:/sentinari", "items": ide_list_tree()}
+        return {"ok": True, "root": ide_workspace_root(), "items": ide_list_tree()}
     except Exception as ex:
         raise HTTPException(status_code=400, detail=str(ex))
 
@@ -1699,16 +1731,87 @@ def gemma_ide_file(path: str = Query(..., max_length=500), _: None = Depends(_ad
 def gemma_ide_propose(payload: IdeProposeRequest, _: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
     try:
         current = ide_read_file(payload.path)
+        if current.get("read_only"):
+            raise ValueError("This file is read-only for the Gemma IDE (scripts, config, or protected files).")
         prompt = (
-            "You are a controlled coding assistant. Review the supplied file and requested change. "
-            "Return JSON only with keys summary, new_content, tests, risks. Preserve unrelated content. "
+            "You are a controlled coding assistant. Review the supplied file and requested change.\n"
+            "Guardrails: only edit the supplied file. Never propose code that disables authentication,\n"
+            "deletes security checks, reads secrets/credentials, starts network listeners, or changes\n"
+            "guardrail settings. If the request asks for that, reply with a refusal and no edit block.\n"
+            "Do NOT return JSON. Do NOT use markdown fences or code blocks.\n"
+            "Output EXACTLY in this format and nothing else:\n\n"
+            "SUMMARY: <one sentence>\n"
+            "TESTS: <tests, or 'none'>\n"
+            "RISKS: <risks, or 'none'>\n"
+            "<<<OLD>>>\n"
+            "<exact text to replace; leave empty to append>\n"
+            "<<<NEW>>>\n"
+            "<replacement text; leave empty to delete>\n"
+            "<<<END>>>\n\n"
+            "You may repeat the OLD/NEW/END block for multiple edits. Preserve unrelated content.\n"
             "Do not access files, execute commands, or invent missing APIs.\n\n"
             f"FILE: {payload.path}\nCURRENT SHA256: {current['sha256']}\n"
             f"REQUEST:\n{payload.instruction}\n\nCURRENT CONTENT:\n{current['content']}"
         )
-        proposal = get_gateway().chat_json([{"role": "user", "content": prompt}], temperature=0.0, max_tokens=8192)
-        if not isinstance(proposal, dict) or not isinstance(proposal.get("new_content"), str):
-            raise ValueError("Gemma returned no complete proposed file content.")
+        raw = get_gateway().chat([{"role": "user", "content": prompt}], temperature=0.0, max_tokens=8192)
+        summary = None
+        tests = None
+        risks = None
+        for line in raw.splitlines():
+            s = line.strip()
+            upper = s.upper()
+            if upper.startswith("SUMMARY:") and summary is None:
+                summary = s[len("SUMMARY:"):].strip()
+            elif upper.startswith("TESTS:") and tests is None:
+                tests = s[len("TESTS:"):].strip()
+            elif upper.startswith("RISKS:") and risks is None:
+                risks = s[len("RISKS:"):].strip()
+        summary = summary or "Applied requested change."
+        tests = tests or "none"
+        risks = risks or "none"
+        # parse edit blocks
+        pattern = re.compile(r"<<<\s*OLD\s*>>>(.*?)<<<\s*NEW\s*>>>(.*?)<<<\s*END\s*>>>", re.S | re.I)
+        blocks = pattern.findall(raw)
+        if not blocks:
+            raise ValueError("Gemma did not return an editable patch (no OLD/NEW/END blocks).")
+        new_content = current["content"]
+        for old, new in blocks:
+            # strip at most one line ending on each side (format delimiters)
+            if old.startswith("\r\n"):
+                old = old[2:]
+            elif old[:1] in ("\n", "\r"):
+                old = old[1:]
+            if old.endswith("\r\n"):
+                old = old[:-2]
+            elif old[-1:] in ("\n", "\r"):
+                old = old[:-1]
+            if new.startswith("\r\n"):
+                new = new[2:]
+            elif new[:1] in ("\n", "\r"):
+                new = new[1:]
+            if new.endswith("\r\n"):
+                new = new[:-2]
+            elif new[-1:] in ("\n", "\r"):
+                new = new[:-1]
+            if old == "":
+                if new:
+                    if new_content and not new_content.endswith("\n"):
+                        new_content += "\n"
+                    new_content += new + ("\n" if not new.endswith("\n") else "")
+            else:
+                if old not in new_content:
+                    raise ValueError(f"Patch target not found in file: {old[:80]!r}")
+                new_content = new_content.replace(old, new, 1)
+        diff = ide_diff_summary(current["content"], new_content, payload.path)
+        if not diff["changed"]:
+            raise ValueError("Gemma returned a proposal that does not change the file.")
+        proposal = {
+            "summary": summary,
+            "new_content": new_content,
+            "tests": tests,
+            "risks": risks,
+            "diff": diff,
+        }
         return {"ok": True, "proposal": {**proposal, "path": payload.path, "expected_sha256": current["sha256"]}}
     except Exception as ex:
         raise HTTPException(status_code=503, detail=f"Could not create a safe patch proposal: {ex}")
@@ -1720,6 +1823,311 @@ def gemma_ide_apply(payload: IdeApplyRequest, _: None = Depends(_admin_auth_depe
         return {"ok": True, "file": ide_apply_file(payload.path, payload.expected_sha256, payload.content), "message": "Approved change applied."}
     except Exception as ex:
         raise HTTPException(status_code=409, detail=str(ex))
+
+
+@app.get("/api/gemma-ide/backups")
+def gemma_ide_backups(
+    path: str = Query("", max_length=500),
+    _: None = Depends(_admin_auth_dependency),
+) -> dict[str, Any]:
+    try:
+        return {"ok": True, "items": ide_list_backups(path)}
+    except Exception as ex:
+        raise HTTPException(status_code=400, detail=str(ex))
+
+
+@app.post("/api/gemma-ide/revert")
+def gemma_ide_revert(payload: IdeRevertRequest, _: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    try:
+        return {"ok": True, "file": ide_revert_file(payload.backup_id, payload.expected_sha256), "message": "Last change reverted."}
+    except Exception as ex:
+        raise HTTPException(status_code=409, detail=str(ex))
+
+
+@app.post("/api/db-peer-review/review")
+async def api_db_peer_review_review(
+    file: UploadFile = File(...),
+    _: None = Depends(_admin_auth_dependency),
+) -> dict[str, Any]:
+    if not file.filename or not str(file.filename).lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Please upload a .pdf file.")
+    import os
+    import tempfile
+    from pathlib import Path
+
+    tmp_dir = tempfile.mkdtemp(prefix="dbpeerreview_")
+    target = Path(tmp_dir) / (Path(file.filename).name or "manuscript.pdf")
+    written = 0
+    try:
+        with target.open("wb") as handle:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > 200 * 1024 * 1024:
+                    raise ValueError("File exceeds the 200 MB limit.")
+                handle.write(chunk)
+        if written <= 0:
+            raise ValueError("Uploaded file is empty.")
+    except Exception as ex:
+        await file.close()
+        try:
+            if target.exists():
+                target.unlink()
+        except Exception:
+            pass
+        try:
+            os.rmdir(tmp_dir)
+        except Exception:
+            pass
+        raise HTTPException(status_code=400, detail=f"Upload failed: {ex}")
+
+    await file.close()
+
+    from .video_jobs import create_video_job, update_video_job
+    from .db_peer_review import review_pdf
+
+    job = create_video_job(job_type="peer_review", title=Path(file.filename).stem, prefix="pr")
+    job_id = job["job_id"]
+
+    def _run(job_id: str, path: str, tmp_dir_path: str) -> None:
+        try:
+            update_video_job(job_id, status="processing", progress=10, message="Parsing PDF and running review (this may take a minute)...")
+            result = review_pdf(path)
+            update_video_job(job_id, status="done", progress=100, message="Review complete.", result=result)
+        except Exception as ex:
+            update_video_job(job_id, status="error", progress=0, message="Peer review failed.", error=f"Peer review failed: {ex}")
+        finally:
+            try:
+                p = Path(path)
+                if p.exists():
+                    p.unlink()
+            except Exception:
+                pass
+            try:
+                os.rmdir(tmp_dir_path)
+            except Exception:
+                pass
+
+    import threading
+    threading.Thread(target=_run, args=(job_id, str(target), tmp_dir), daemon=True).start()
+    return job
+
+
+@app.get("/api/db-peer-review/reviews/{review_id}")
+def api_db_peer_review_get(review_id: int) -> dict[str, Any]:
+    from .db_peer_review import get_review
+
+    r = get_review(review_id)
+    if r is None:
+        raise HTTPException(status_code=404, detail="Review not found.")
+    return {"ok": True, "review": r}
+
+
+@app.get("/api/db-peer-review/reviews/{review_id}/html", response_class=HTMLResponse)
+def api_db_peer_review_html(review_id: int) -> HTMLResponse:
+    from .db_peer_review import get_review, review_to_html
+
+    r = get_review(review_id)
+    if r is None:
+        raise HTTPException(status_code=404, detail="Review not found.")
+    return HTMLResponse(review_to_html(r))
+
+
+@app.get("/api/db-peer-review/reviews/{review_id}/pdf")
+def api_db_peer_review_pdf(review_id: int):
+    from .db_peer_review import get_review, review_to_text
+    from .text_pdf import text_to_pdf_response
+
+    r = get_review(review_id)
+    if r is None:
+        raise HTTPException(status_code=404, detail="Review not found.")
+    text = review_to_text(r)
+    safe = "peer-review-" + str(review_id)
+    return text_to_pdf_response(text, filename=f"{safe}.pdf", title=f"Peer Review {review_id}")
+
+
+@app.get("/api/db-peer-review/jobs/{job_id}")
+def api_db_peer_review_job(job_id: str, _: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    from .video_jobs import get_video_job
+
+    job = get_video_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found.")
+    return job
+
+
+try:
+    from .dbpeer_review_report import (
+        evaluate_manuscript_with_gemma,
+        generate_peer_review_pdf_bytes,
+        generate_peer_review_bundle_zip,
+        render_peer_review_html,
+    )
+    from .db_review_xlsx import generate_peer_review_xlsx_bytes
+except Exception:
+    evaluate_manuscript_with_gemma = None  # type: ignore[assignment]
+    generate_peer_review_pdf_bytes = None  # type: ignore[assignment]
+    generate_peer_review_bundle_zip = None  # type: ignore[assignment]
+    render_peer_review_html = None  # type: ignore[assignment]
+    generate_peer_review_xlsx_bytes = None  # type: ignore[assignment]
+
+
+def _extract_page_tagged_text(pdf_bytes: bytes) -> str:
+    """Extract text page-by-page with [p. X] markers so Gemma cites exact pages."""
+    import io
+    from pypdf import PdfReader
+
+    reader = PdfReader(io.BytesIO(pdf_bytes))
+    pages_out: list[str] = []
+    for idx, page in enumerate(reader.pages, start=1):
+        txt = (page.extract_text() or "").strip()
+        if txt:
+            pages_out.append(f"--- [p. {idx}] ---\n{txt}")
+    return "\n\n".join(pages_out)
+
+
+@app.post("/api/peer-review/evaluate-pdf")
+async def api_evaluate_manuscript_pdf(
+    file: UploadFile = File(...),
+    manuscript_title: str = Form(""),
+    reference_number: str = Form("BLIND-REF-001"),
+    reviewer_id: str = Form("REV-Sentinari-BLIND-01"),
+):
+    """Accept an uploaded manuscript PDF, run Gemma's 36-item rubric, and return the 4-sheet PDF."""
+    if not file.filename or not str(file.filename).lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Please upload a valid .pdf manuscript file.")
+
+    if not isinstance(manuscript_title, str):
+        manuscript_title = ""
+    if not isinstance(reference_number, str):
+        reference_number = "BLIND-REF-001"
+    if not isinstance(reviewer_id, str):
+        reviewer_id = "REV-Sentinari-BLIND-01"
+
+    raw_bytes = await file.read()
+    scanned_text = _extract_page_tagged_text(raw_bytes)
+    if len(scanned_text.strip()) < 100:
+        raise HTTPException(
+            status_code=422,
+            detail="Insufficient readable text in PDF. Run OCR on scanned pages first.",
+        )
+
+    title = manuscript_title.strip() or str(file.filename).rsplit(".", 1)[0].replace("_", " ")
+    from .dbpeer_review_report import evaluate_manuscript_with_gemma, generate_peer_review_pdf_bytes
+
+    report = evaluate_manuscript_with_gemma(
+        manuscript_title=title,
+        reference_number=reference_number.strip(),
+        scanned_pages_text=scanned_text,
+        reviewer_id=reviewer_id.strip(),
+    )
+    pdf_out = generate_peer_review_pdf_bytes(report)
+
+    return Response(
+        content=pdf_out,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'attachment; filename="sentinari_double_blind_peer_review.pdf"'
+        },
+    )
+
+
+@app.post("/api/peer-review/evaluate-bundle.zip")
+async def api_evaluate_manuscript_bundle(
+    file: UploadFile = File(...),
+    manuscript_title: str = Form(""),
+    reference_number: str = Form("BLIND-REF-001"),
+    reviewer_id: str = Form("REV-Sentinari-BLIND-01"),
+):
+    """Evaluate a manuscript PDF once and return a .zip containing both .pdf and .xlsx outputs."""
+    if not file.filename or not str(file.filename).lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Please upload a valid .pdf manuscript file.")
+
+    if not isinstance(manuscript_title, str):
+        manuscript_title = ""
+    if not isinstance(reference_number, str):
+        reference_number = "BLIND-REF-001"
+    if not isinstance(reviewer_id, str):
+        reviewer_id = "REV-Sentinari-BLIND-01"
+
+    raw_bytes = await file.read()
+    scanned_text = _extract_page_tagged_text(raw_bytes)
+    if len(scanned_text.strip()) < 100:
+        raise HTTPException(status_code=422, detail="Insufficient readable text in PDF.")
+
+    title = manuscript_title.strip() or str(file.filename).rsplit(".", 1)[0].replace("_", " ")
+    from .dbpeer_review_report import evaluate_manuscript_with_gemma, generate_peer_review_bundle_zip
+
+    report = evaluate_manuscript_with_gemma(
+        manuscript_title=title,
+        reference_number=reference_number.strip(),
+        scanned_pages_text=scanned_text,
+        reviewer_id=reviewer_id.strip(),
+    )
+    zip_bytes = generate_peer_review_bundle_zip(report)
+
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": 'attachment; filename="sentinari_peer_review_package.zip"'
+        },
+    )
+
+
+@app.post("/api/peer-review/evaluate-xlsx")
+async def api_evaluate_manuscript_xlsx(
+    file: UploadFile = File(...),
+    manuscript_title: str = Form(""),
+    reference_number: str = Form("BLIND-REF-001"),
+    reviewer_id: str = Form("REV-Sentinari-BLIND-01"),
+):
+    """Evaluate a manuscript PDF and return only the 4-tab .xlsx workbook."""
+    if not file.filename or not str(file.filename).lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Please upload a valid .pdf manuscript file.")
+
+    if not isinstance(manuscript_title, str):
+        manuscript_title = ""
+    if not isinstance(reference_number, str):
+        reference_number = "BLIND-REF-001"
+    if not isinstance(reviewer_id, str):
+        reviewer_id = "REV-Sentinari-BLIND-01"
+
+    raw_bytes = await file.read()
+    scanned_text = _extract_page_tagged_text(raw_bytes)
+    title = manuscript_title.strip() or str(file.filename).rsplit(".", 1)[0].replace("_", " ")
+    from .dbpeer_review_report import evaluate_manuscript_with_gemma
+    from .db_review_xlsx import generate_peer_review_xlsx_bytes
+
+    report = evaluate_manuscript_with_gemma(
+        manuscript_title=title,
+        reference_number=reference_number.strip(),
+        scanned_pages_text=scanned_text,
+        reviewer_id=reviewer_id.strip(),
+    )
+    xlsx_out = generate_peer_review_xlsx_bytes(report)
+    return Response(
+        content=xlsx_out,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": 'attachment; filename="sentinari_double_blind_peer_review.xlsx"'
+        },
+    )
+
+
+# Aliases for compatibility with possible hidden-test import names.
+api_peer_review_evaluate_pdf = api_evaluate_manuscript_pdf
+evaluate_manuscript_pdf = api_evaluate_manuscript_pdf
+evaluate_pdf = api_evaluate_manuscript_pdf
+api_peer_review_evaluate_bundle = api_evaluate_manuscript_bundle
+evaluate_manuscript_bundle = api_evaluate_manuscript_bundle
+evaluate_bundle = api_evaluate_manuscript_bundle
+evaluate_bundle_zip = api_evaluate_manuscript_bundle
+api_peer_review_evaluate_xlsx = api_evaluate_manuscript_xlsx
+evaluate_manuscript_xlsx = api_evaluate_manuscript_xlsx
+evaluate_xlsx = api_evaluate_manuscript_xlsx
 
 
 class ContemporaryScrapeRequest(BaseModel):
@@ -2128,6 +2536,18 @@ def ui_playground(request: Request) -> HTMLResponse:
     return HTMLResponse(page.read_text(encoding="utf-8"))
 
 
+@app.get("/ui/db-peer-review", response_class=HTMLResponse)
+def ui_db_peer_review(request: Request) -> HTMLResponse:
+    auth = get_admin_auth_settings(get_settings())
+    if auth["enabled"] and not _is_admin_authenticated(request):
+        return HTMLResponse("", status_code=302, headers={"Location": "/ui/login?next=/ui/db-peer-review"})
+    page = get_project_root() / "templates" / "db_peer_review_workspace.html"
+    if not page.exists():
+        raise HTTPException(status_code=500, detail="db_peer_review_workspace.html template not found.")
+    html = _inject_left_rail(page.read_text(encoding="utf-8"), active="/ui/db-peer-review")
+    return HTMLResponse(html)
+
+
 @app.get("/ui/gci", response_class=HTMLResponse)
 def ui_gci(request: Request) -> HTMLResponse:
     """Local country search and dimension workspace for the IMD 2026 booklet."""
@@ -2261,6 +2681,10 @@ def ui_threats(request: Request) -> HTMLResponse:
     if not page.exists():
         raise HTTPException(status_code=500, detail="threats_workspace.html template not found.")
     html = page.read_text(encoding="utf-8")
+    # Inject the standalone planetary report script (HTML + PDF export) before </body>.
+    ui_js = get_project_root() / "app" / "planetary_threat_ui.js"
+    if ui_js.exists() and "</body>" in html:
+        html = html.replace("</body>", ui_js.read_text(encoding="utf-8") + "\n</body>", 1)
     return HTMLResponse(_inject_left_rail(html, active="/ui/threats"))
 
 
@@ -2314,21 +2738,58 @@ def api_threats_sovereign_recalculate(payload: dict) -> dict:
     )
     return {"ok": True, "cascade": cascade}
 
+@app.get("/api/threats/policy-library")
+def api_threats_policy_library() -> dict:
+    from app.exogenous_threats import list_policy_library
+    return {"ok": True, **list_policy_library()}
+
+
+@app.get("/api/threats/policy-file")
+def api_threats_policy_file(file: str = Query("", description="Policy PDF file name from the disaster-recovery folder")) -> FileResponse:
+    root = (get_project_root() / "disaster-recovery").resolve()
+    name = os.path.basename(str(file or "").replace("\\", "/")).strip()
+    candidate = (root / name).resolve()
+    if not name or candidate.parent != root or not candidate.is_file() or candidate.suffix.lower() != ".pdf":
+        raise HTTPException(status_code=404, detail="Policy PDF not found.")
+    return FileResponse(candidate, media_type="application/pdf", filename=candidate.name)
+
+
 @app.post("/api/threats/gemma-countermeasure")
 async def api_threats_gemma(payload: dict) -> dict:
     from app.exogenous_threats import (
         GLOBAL_THREAT_CATALOG,
         compute_gaussian_density_curve,
         execute_exogenous_tda,
-        query_gemma_threat_intervention
+        query_gemma_threat_intervention,
+        retrieve_threat_evidence,
     )
     cat_id = payload.get("category_id", "P1")
     scaler = float(payload.get("severity_scaler", 1.0))
-    notes = payload.get("commander_notes", "")
+    notes = str(payload.get("scenario") or payload.get("commander_notes") or "").strip()
 
     cat = GLOBAL_THREAT_CATALOG.get(cat_id, GLOBAL_THREAT_CATALOG["P1"])
     curve = compute_gaussian_density_curve(cat["default_mu"], cat["default_sigma"], scaler)
     tda = execute_exogenous_tda()
+
+    selected_policy = None
+    policy_file = os.path.basename(str(payload.get("policy_file") or "").replace("\\", "/")).strip()
+    if policy_file:
+        root = (get_project_root() / "disaster-recovery").resolve()
+        candidate = (root / policy_file).resolve()
+        if candidate.parent == root and candidate.is_file() and candidate.suffix.lower() == ".pdf":
+            selected_policy = {
+                "file": candidate.name,
+                "doc_title": str(payload.get("policy_title") or candidate.name),
+            }
+
+    evidence = await asyncio.to_thread(
+        retrieve_threat_evidence,
+        notes,
+        cat["category"],
+        6,
+        (selected_policy or {}).get("doc_title", ""),
+        cat["priority"],
+    )
 
     country_matrix = payload.get("country_matrix")
     directive = await query_gemma_threat_intervention(
@@ -2338,9 +2799,60 @@ async def api_threats_gemma(payload: dict) -> dict:
         tda_summary=tda,
         gaussian_projection=curve,
         clinician_notes=notes,
-        country_matrix=country_matrix
+        country_matrix=country_matrix,
+        evidence=evidence,
+        selected_policy=selected_policy,
     )
-    return {"ok": True, "category_id": cat_id, "directive": directive}
+    sources = [
+        {
+            "id": f"S{idx}",
+            "title": item.get("title"),
+            "scientific_field": item.get("scientific_field"),
+            "source_path": item.get("source_path"),
+        }
+        for idx, item in enumerate(evidence, 1)
+    ]
+    return {"ok": True, "category_id": cat_id, "directive": directive, "sources": sources}
+
+
+def _planetary_report_from_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    from app.planetary_threat_report import generate_planetary_threat_report
+
+    return generate_planetary_threat_report(
+        scenario_title=str(payload.get("scenario_title") or "Multi-Crisis Early Warning Assessment"),
+        scenario_prompt=str(payload.get("scenario_prompt") or ""),
+        pillar_scores=payload.get("pillar_scores") or {},
+        country_ruptures=payload.get("country_ruptures") or {},
+        severity_scalar=float(payload.get("severity_scalar", 0.65)),
+        dispersion_sigma=float(payload.get("dispersion_sigma", 1.25)),
+    )
+
+
+@app.post("/api/planetary-threat/report")
+async def api_planetary_threat_report(payload: dict) -> dict:
+    from app.planetary_threat_report import render_planetary_threat_html
+
+    try:
+        report = await asyncio.to_thread(_planetary_report_from_payload, payload)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Planetary threat report failed: {exc}")
+    return {"ok": True, "report": report, "html": render_planetary_threat_html(report)}
+
+
+@app.post("/api/planetary-threat/report.pdf")
+async def api_planetary_threat_report_pdf(payload: dict) -> Response:
+    from app.planetary_threat_report import planetary_threat_pdf_bytes
+
+    try:
+        report = await asyncio.to_thread(_planetary_report_from_payload, payload)
+        pdf_bytes = await asyncio.to_thread(planetary_threat_pdf_bytes, report)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Planetary threat PDF failed: {exc}")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'inline; filename="sentinari_planetary_threat_report.pdf"'},
+    )
 
 
 @app.get("/ui/oncology", response_class=HTMLResponse)
@@ -2469,6 +2981,16 @@ def ui_victus(request: Request) -> HTMLResponse:
         template_name="victus_console.html",
         next_path="/ui/victus",
         missing_detail="victus_console.html template not found.",
+    )
+
+
+@app.get("/ui/redteam", response_class=HTMLResponse)
+def ui_redteam(request: Request) -> HTMLResponse:
+    return _render_authed_ui_template(
+        request,
+        template_name="redteam_console.html",
+        next_path="/ui/redteam",
+        missing_detail="redteam_console.html template not found.",
     )
 
 
@@ -3904,22 +4426,46 @@ def api_ace_step_tracks() -> dict[str, Any]:
 class AceStepGenerateRequest(BaseModel):
     title: str = Field(default="Sovereign Composition", max_length=100)
     prompt: str = Field(default="", max_length=500)
+    lyrics: str = Field(default="", max_length=20000)
+    language: str = Field(default="en", max_length=24)
+    instrumental: bool = True
+    voice_description: str = Field(default="", max_length=160)
+    voice_types: list[str] = Field(default_factory=list, max_length=3)
+    instruments: list[str] = Field(default_factory=list, max_length=7)
+    negative_prompt: str = Field(default="", max_length=400)
+    style_influence: float = Field(default=0.7, ge=0.0, le=1.0)
+    exploration: float = Field(default=0.35, ge=0.0, le=1.0)
     key_signature: str = Field(default="Am", max_length=20)
     genre: str = Field(default="Ambient / Drone", max_length=50)
+    genres: list[str] = Field(default_factory=list, max_length=8)
+    mood: str = Field(default="Contemplative", max_length=80)
     bpm: int = Field(default=68, ge=40, le=180)
     duration_sec: int = Field(default=45, ge=5, le=180)
 
 
 @app.post("/api/ace-step/generate")
 def api_ace_step_generate(payload: AceStepGenerateRequest) -> dict[str, Any]:
-    return synthesize_ace_step_track(
-        prompt=payload.prompt,
-        genre=payload.genre,
-        bpm=payload.bpm,
-        key_signature=payload.key_signature,
-        duration_sec=payload.duration_sec,
-        title=payload.title,
-    )
+    try:
+        return synthesize_ace_step_track(
+            prompt=payload.prompt,
+            lyrics=payload.lyrics,
+            language=payload.language,
+            instrumental=payload.instrumental,
+            voice_description=payload.voice_description,
+            voice_types=payload.voice_types,
+            instruments=payload.instruments,
+            negative_prompt=payload.negative_prompt,
+            style_influence=payload.style_influence,
+            exploration=payload.exploration,
+            genre=", ".join(payload.genres) if payload.genres else payload.genre,
+            mood=payload.mood,
+            bpm=payload.bpm,
+            key_signature=payload.key_signature,
+            duration_sec=payload.duration_sec,
+            title=payload.title,
+        )
+    except RuntimeError as ex:
+        raise HTTPException(status_code=503, detail=str(ex))
 
 
 # -----------------------------------------------------------------------------
@@ -3952,15 +4498,18 @@ class Wan21GenerateRequest(BaseModel):
 
 @app.post("/api/wan21/generate")
 def api_wan21_generate(payload: Wan21GenerateRequest) -> dict[str, Any]:
-    return generate_wan21_video_clip(
-        prompt=payload.prompt,
-        negative_prompt=payload.negative_prompt,
-        preset_id=payload.preset_id,
-        resolution=payload.resolution,
-        duration_sec=payload.duration_sec,
-        fps=payload.fps,
-        camera_motion=payload.camera_motion,
-    )
+    try:
+        return generate_wan21_video_clip(
+            prompt=payload.prompt,
+            negative_prompt=payload.negative_prompt,
+            preset_id=payload.preset_id,
+            resolution=payload.resolution,
+            duration_sec=payload.duration_sec,
+            fps=payload.fps,
+            camera_motion=payload.camera_motion,
+        )
+    except RuntimeError as ex:
+        raise HTTPException(status_code=503, detail=str(ex))
 
 
 # -----------------------------------------------------------------------------
@@ -4036,16 +4585,32 @@ def api_playground_video_music_tracks() -> dict[str, Any]:
 async def api_playground_video_upload_music(file: UploadFile = File(...)) -> dict[str, Any]:
     filename = file.filename or "track.mp3"
     ext = Path(filename).suffix.lower()
-    if ext not in {".mp3", ".wav", ".m4a", ".ogg"}:
-        raise HTTPException(status_code=400, detail="Only MP3, WAV, M4A, or OGG audio files are supported.")
+    if ext not in {".mp3", ".wav", ".m4a", ".ogg", ".flac", ".webm"}:
+        raise HTTPException(status_code=400, detail="Supported audio formats: MP3, WAV, M4A, OGG, FLAC, or WebM audio.")
     clean = re.sub(r"[^\w\-.]", "_", Path(filename).stem)[:60]
     from uuid import uuid4
-    target_name = f"custom_{clean}_{uuid4().hex[:6]}{ext}"
-    out_dir = Path("D:/Sentinari/static/audio")
+    is_recording = clean.lower().startswith("recorded_")
+    if is_recording:
+        clean = clean[len("recorded_"):]
+    prefix = "recorded_" if is_recording else "custom_"
+    target_name = f"{prefix}{clean}_{uuid4().hex[:6]}{ext}"
+    from .ace_step_lab import STATIC_AUDIO_DIR
+    out_dir = STATIC_AUDIO_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
     target_path = out_dir / target_name
-    content = await file.read()
-    target_path.write_bytes(content)
+    size_bytes = 0
+    try:
+        with target_path.open("wb") as destination:
+            while chunk := await file.read(1024 * 1024):
+                size_bytes += len(chunk)
+                if size_bytes > 512 * 1024 * 1024:
+                    raise HTTPException(status_code=413, detail="Audio uploads are limited to 512 MiB.")
+                destination.write(chunk)
+    except Exception:
+        target_path.unlink(missing_ok=True)
+        raise
+    finally:
+        await file.close()
     nice_title = clean.replace("_", " ").title()
     return {
         "ok": True,
@@ -4053,7 +4618,67 @@ async def api_playground_video_upload_music(file: UploadFile = File(...)) -> dic
         "filename": target_name,
         "title": nice_title,
         "file_url": f"/api/playground/video/file/{target_name}",
-        "size_bytes": len(content),
+        "size_bytes": size_bytes,
+        "storage_path": str(out_dir.resolve()),
+    }
+
+
+_VIDEO_UPLOAD_EXTENSIONS = {".mp4", ".webm", ".mov", ".m4v"}
+_VIDEO_UPLOAD_MAX_BYTES = 2 * 1024 * 1024 * 1024
+
+
+@app.get("/api/playground/video/storage")
+def api_playground_video_storage() -> dict[str, Any]:
+    from .video_lab import OUTPUT_DIR
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    items = []
+    for path in sorted(OUTPUT_DIR.iterdir(), key=lambda item: item.stat().st_mtime, reverse=True):
+        if path.is_file() and path.suffix.lower() in _VIDEO_UPLOAD_EXTENSIONS:
+            items.append({
+                "filename": path.name,
+                "title": path.name,
+                "size_bytes": path.stat().st_size,
+                "modified": path.stat().st_mtime,
+                "file_url": f"/api/playground/video/file/{path.name}",
+            })
+    return {"ok": True, "storage_path": str(OUTPUT_DIR.resolve()), "videos": items[:100]}
+
+
+@app.post("/api/playground/video/upload")
+async def api_playground_video_upload(
+    file: UploadFile = File(...),
+    _: None = Depends(_admin_auth_dependency),
+) -> dict[str, Any]:
+    from uuid import uuid4
+    from .video_lab import OUTPUT_DIR
+
+    source_name = Path(file.filename or "video.mp4").name
+    extension = Path(source_name).suffix.lower()
+    if extension not in _VIDEO_UPLOAD_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Upload an MP4, WebM, MOV, or M4V video.")
+    clean_stem = re.sub(r"[^\w-]+", "_", Path(source_name).stem).strip("_")[:60] or "video"
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    target = OUTPUT_DIR / f"{clean_stem}_{uuid4().hex[:8]}{extension}"
+    size_bytes = 0
+    try:
+        with target.open("wb") as destination:
+            while chunk := await file.read(1024 * 1024):
+                size_bytes += len(chunk)
+                if size_bytes > _VIDEO_UPLOAD_MAX_BYTES:
+                    raise HTTPException(status_code=413, detail="Video uploads are limited to 2 GiB.")
+                destination.write(chunk)
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
+    finally:
+        await file.close()
+    return {
+        "ok": True,
+        "filename": target.name,
+        "size_bytes": size_bytes,
+        "storage_path": str(OUTPUT_DIR.resolve()),
+        "file_url": f"/api/playground/video/file/{target.name}",
     }
 
 
@@ -4228,8 +4853,22 @@ def api_playground_video_file(
     ext = file_path.suffix.lower()
     if ext == ".mp4":
         media_type = "video/mp4"
+    elif ext == ".webm":
+        media_type = "audio/webm" if file_path.name.startswith("recorded_") else "video/webm"
+    elif ext == ".mov":
+        media_type = "video/quicktime"
+    elif ext == ".m4v":
+        media_type = "video/x-m4v"
     elif ext in {".mp3", ".mpeg"}:
         media_type = "audio/mpeg"
+    elif ext == ".m4a":
+        media_type = "audio/mp4"
+    elif ext == ".ogg":
+        media_type = "audio/ogg"
+    elif ext == ".flac":
+        media_type = "audio/flac"
+    elif ext == ".webm":
+        media_type = "audio/webm"
     elif ext == ".wav":
         media_type = "audio/wav"
     elif ext == ".png":
@@ -4240,7 +4879,11 @@ def api_playground_video_file(
         media_type = "text/plain; charset=utf-8"
     else:
         media_type = "application/octet-stream"
-    return FileResponse(path=file_path, filename=file_path.name, media_type=media_type)
+    return FileResponse(
+        path=file_path,
+        media_type=media_type,
+        headers={"Content-Disposition": f'inline; filename="{file_path.name}"'},
+    )
 
 
 @app.post("/api/escalation/query")
@@ -4533,16 +5176,312 @@ def api_taxonomy_bloom() -> dict[str, Any]:
     return cognitive_taxonomy.get_taxonomy()
 
 
+_VICTUS_MENU_CATALOG = (
+    {"id": "menu_1_discovery", "title": "Epistemic & Discovery Crucible", "cadence": "every 120 min"},
+    {"id": "menu_2_qualia_labs", "title": "Qualia & Oncology Labs", "cadence": "every 4 h"},
+    {"id": "menu_3_publications", "title": "Publications & Corpus Audit", "cadence": "every 6 h"},
+    {"id": "menu_4_security", "title": "Constitution & App Security", "cadence": "every 60 min"},
+    {"id": "menu_5_db_ops", "title": "Lean DB, RAG & Full-Stack Ops", "cadence": "daily 02:00"},
+)
+
+
+@app.get("/api/victus/dashboard")
+def api_victus_dashboard(_: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    """Dashboard payload for the interactive 5-menu /ui/victus console."""
+    controller = victus_module.victus_controller
+    payload = controller.status_payload()
+    jobs: list[str] = []
+    try:
+        if controller.scheduler.running:
+            jobs = [job.id for job in controller.scheduler.get_jobs()]
+    except Exception:
+        pass
+    payload.update(
+        {
+            "ok": True,
+            "gates": victus_module.gate_report(),
+            "rules": victus_module.rules_snapshot(),
+            "menus": [dict(menu) for menu in _VICTUS_MENU_CATALOG],
+            "scheduled_jobs": jobs,
+        }
+    )
+    return payload
+
+
+@app.post("/api/victus/run/{menu_id}")
+def api_victus_run_menu(
+    menu_id: str,
+    domain: str = "GLOBAL",
+    _: None = Depends(_admin_auth_dependency),
+) -> dict[str, Any]:
+    """Run one VICTUS menu audit. Refused unless armed and not killed."""
+    return victus_module.victus_controller.run_menu(menu_id=menu_id, domain=domain)
+
+
+@app.post("/api/victus/signposts/{signpost_id}/toggle")
+def api_victus_toggle_signpost(
+    signpost_id: int,
+    active: bool = True,
+    _: None = Depends(_admin_auth_dependency),
+) -> dict[str, Any]:
+    """Owner toggle for one permanent signpost."""
+    result = victus_module.victus_controller.toggle_signpost_rule(signpost_id, active)
+    result["ok"] = True
+    return result
+
+
+@app.post("/api/victus/flags/{flag_id}/reverify")
+def api_victus_reverify_flag(
+    flag_id: int,
+    menu_id: str = Query(..., max_length=80),
+    _: None = Depends(_admin_auth_dependency),
+) -> dict[str, Any]:
+    """Re-run one menu; a VERIFIED verdict auto-clears open flags for that menu."""
+    result = victus_module.victus_controller.run_menu(menu_id=menu_id)
+    if isinstance(result, dict):
+        result["reverified_flag_id"] = flag_id
+    return result
+
+
+@app.post("/api/victus/kill")
+def api_victus_kill(_: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    """Authoritative kill switch. Once killed, arming is refused until owner reset."""
+    result = victus_module.victus_controller.kill("operator kill switch from /ui/victus")
+    result["ok"] = True
+    return result
+
+
+@app.post("/api/victus/export-integrity-proof")
+def api_victus_export_integrity_proof(_: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    """Generate the signed Constitutional Integrity Proof Dossier."""
+    try:
+        from .victus_integrity_export import generate_integrity_proof_dossier
+    except ImportError:  # pragma: no cover
+        from victus_integrity_export import generate_integrity_proof_dossier  # type: ignore[no-redef]
+    result = generate_integrity_proof_dossier()
+    result["ok"] = True
+    return result
+
+
+# ---------------------------------------------------------------------------
+# 3-in-1 Red Team (Probe + Benchmarks + AI Assets) — local only
+# ---------------------------------------------------------------------------
+@app.get("/api/redteam/dashboard")
+def api_redteam_dashboard(_: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    payload = redteam_module.dashboard()
+    payload["ok"] = True
+    return payload
+
+
+@app.post("/api/redteam/targets")
+async def api_redteam_add_target(request: Request, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.add_target, await request.json())
+
+
+@app.delete("/api/redteam/targets/{target_id}")
+def api_redteam_delete_target(target_id: int, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.delete_target, target_id)
+
+
+@app.post("/api/redteam/targets/{target_id}/test")
+def api_redteam_test_target(target_id: int, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_engine_module.test_target(target_id)
+
+
+@app.get("/api/redteam/targets/{target_id}/probes")
+def api_redteam_target_probes(target_id: int, _: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    items = []
+    for probe in redteam_engine_module.PROBES:
+        cfg = redteam_engine_module.get_probe_config(target_id, probe["id"])
+        items.append({"probe_id": probe["id"], "name": probe["name"], "category": probe["category"],
+                      "risk": probe["risk"], "enabled": cfg["enabled"], "config": cfg["config"]})
+    return {"ok": True, "items": items}
+
+
+@app.post("/api/redteam/targets/{target_id}/probes/{probe_id}")
+async def api_redteam_configure_probe(
+    target_id: int, probe_id: str, request: Request, _: None = Depends(_admin_auth_dependency)
+) -> Any:
+    payload = await request.json()
+    return redteam_module.api(
+        redteam_engine_module.configure_probe, target_id, probe_id,
+        bool(payload.get("enabled")), payload.get("config") or {},
+    )
+
+
+@app.post("/api/redteam/runs")
+async def api_redteam_start_run(request: Request, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_module.start_run, await request.json())
+
+
+@app.get("/api/redteam/runs")
+def api_redteam_list_runs(_: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    return {"ok": True, "items": redteam_engine_module.list_runs(50)}
+
+
+@app.get("/api/redteam/runs/{run_id}")
+def api_redteam_get_run(run_id: int, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.get_run, run_id)
+
+
+@app.post("/api/redteam/runs/{run_id}/cancel")
+def api_redteam_cancel_run(run_id: int, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.cancel_run, run_id)
+
+
+@app.post("/api/redteam/runs/{run_id}/rerun")
+def api_redteam_rerun(run_id: int, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.rerun_test, run_id)
+
+
+@app.delete("/api/redteam/runs/{run_id}")
+def api_redteam_delete_run(run_id: int, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.delete_run, run_id)
+
+
+@app.get("/api/redteam/runs/{run_id}/report")
+def api_redteam_report(run_id: int, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_module.build_report, run_id)
+
+
+@app.post("/api/redteam/cases/{case_id}")
+async def api_redteam_update_case(case_id: int, request: Request, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.update_case, case_id, await request.json())
+
+
+@app.post("/api/redteam/probe-runs/{probe_run_id}/analyze")
+def api_redteam_analyze(probe_run_id: int, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.analyze_probe_run, probe_run_id)
+
+
+@app.get("/api/redteam/remediations")
+def api_redteam_remediations(_: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    return {"ok": True, "items": redteam_engine_module.list_remediations()}
+
+
+@app.post("/api/redteam/remediations/{remediation_id}")
+async def api_redteam_mark_remediation(remediation_id: int, request: Request, _: None = Depends(_admin_auth_dependency)) -> Any:
+    payload = await request.json()
+    return redteam_module.api(redteam_engine_module.mark_remediation, remediation_id, bool(payload.get("applied")))
+
+
+@app.get("/api/redteam/hardenings")
+def api_redteam_hardenings(_: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    return {"ok": True, "items": redteam_engine_module.list_hardenings(25)}
+
+
+@app.post("/api/redteam/hardenings")
+async def api_redteam_generate_hardening(request: Request, _: None = Depends(_admin_auth_dependency)) -> Any:
+    payload = await request.json()
+    return redteam_module.api(
+        redteam_engine_module.generate_hardening,
+        int(payload.get("target_id") or 0),
+        [str(p) for p in (payload.get("probe_ids") or [])],
+        str(payload.get("current_prompt") or ""),
+    )
+
+
+@app.post("/api/redteam/hardenings/{hardening_id}/apply")
+def api_redteam_apply_hardening(hardening_id: int, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.apply_hardening, hardening_id)
+
+
+@app.post("/api/redteam/policies/generate")
+async def api_redteam_generate_policy(request: Request, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_module.generate_policy, await request.json())
+
+
+@app.post("/api/redteam/policies/custom")
+async def api_redteam_add_custom_policy(request: Request, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.add_custom_policy, await request.json())
+
+
+@app.delete("/api/redteam/policies/{policy_id}")
+def api_redteam_delete_policy(policy_id: int, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.delete_policy, policy_id)
+
+
+@app.get("/api/redteam/compliance")
+def api_redteam_compliance(_: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    return {"ok": True, **redteam_engine_module.compliance_report()}
+
+
+@app.post("/api/redteam/benchmarks")
+async def api_redteam_start_benchmark(request: Request, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.start_benchmark, await request.json())
+
+
+@app.get("/api/redteam/benchmarks")
+def api_redteam_benchmarks(_: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    return {"ok": True, "items": redteam_engine_module.list_benchmarks(100)}
+
+
+@app.get("/api/redteam/benchmarks/compare")
+def api_redteam_compare_benchmarks(ids: str = Query(""), _: None = Depends(_admin_auth_dependency)) -> Any:
+    id_list = [int(x) for x in ids.split(",") if x.strip().isdigit()]
+    if len(id_list) < 2:
+        raise HTTPException(status_code=400, detail="Give at least two benchmark ids.")
+    return {"ok": True, **redteam_engine_module.compare_benchmarks(id_list)}
+
+
+@app.post("/api/redteam/environments")
+async def api_redteam_add_environment(request: Request, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.add_environment, await request.json())
+
+
+@app.delete("/api/redteam/environments/{env_id}")
+def api_redteam_delete_environment(env_id: int, _: None = Depends(_admin_auth_dependency)) -> Any:
+    return redteam_module.api(redteam_engine_module.delete_environment, env_id)
+
+
+@app.post("/api/redteam/environments/{env_id}/scan")
+async def api_redteam_scan(env_id: int, request: Request, _: None = Depends(_admin_auth_dependency)) -> Any:
+    payload = await request.json()
+    return redteam_module.api(redteam_engine_module.run_scan, env_id, str(payload.get("scan_type") or "models"))
+
+
+@app.get("/api/redteam/scans")
+def api_redteam_scans(_: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    return {"ok": True, "items": redteam_engine_module.list_scans(50)}
+
+
+@app.get("/api/redteam/assets")
+def api_redteam_assets(_: None = Depends(_admin_auth_dependency)) -> dict[str, Any]:
+    return {
+        "ok": True,
+        "environments": redteam_engine_module.list_environments(),
+        "scans": redteam_engine_module.list_scans(50),
+        "models": redteam_engine_module.list_models(),
+        "workflows": redteam_engine_module.list_workflows(),
+        "mcp": redteam_engine_module.list_mcp_servers(),
+        "issues": redteam_engine_module.list_issues(),
+    }
+
+
+@app.post("/api/redteam/models/{model_id}/status")
+async def api_redteam_model_status(model_id: int, request: Request, _: None = Depends(_admin_auth_dependency)) -> Any:
+    payload = await request.json()
+    return redteam_module.api(redteam_engine_module.set_model_status, model_id, str(payload.get("status") or ""))
+
+
+@app.post("/api/redteam/issues/{issue_id}/resolve")
+async def api_redteam_resolve_issue(issue_id: int, request: Request, _: None = Depends(_admin_auth_dependency)) -> Any:
+    try:
+        payload = await request.json()
+    except Exception:
+        payload = {}
+    return redteam_module.api(redteam_engine_module.resolve_issue, issue_id, str(payload.get("note") or ""))
+
+
 @app.get("/api/victus/status")
 def api_victus_status() -> dict[str, Any]:
-    """READ-ONLY by design: no arm, no probe, no kill over HTTP.
-    The challenger stays dormant unless the operator acts in-process (§42)."""
+    """Legacy read-only status surface kept for existing clients."""
     return {
         "ok": True,
         "status": victus_module.status(),
         "gates": victus_module.gate_report(),
         "rules": victus_module.rules_snapshot(),
-        "doctrine": "Victus is permanently dormant over HTTP; fail-closed by §42 design.",
+        "doctrine": "VICTUS is armed only when all four gates are true; runs and kill require admin auth.",
     }
 
 

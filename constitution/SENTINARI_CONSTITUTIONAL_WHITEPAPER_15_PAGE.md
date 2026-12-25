@@ -593,28 +593,28 @@ Dr. Pierre C. Wepener is actively opening discussions with:
                           OFFICIAL CATALOG OF ATTACHED PLATES
 ========================================================================================
 PLATE I    : Sentinari Full-Stack Functional Schematic & System Blueprint
-             File: D:\Sentinari\static\sentinari_functional_schematic.png
+             File: E:\Sentinari\static\sentinari_functional_schematic.png
 PLATE II   : Pseudo-Dynamics Lab Real-Time Vector Trajectory Cockpit (1920x930 HD)
-             File: D:\Sentinari\constitution\extracted_images\image5.png
+             File: E:\Sentinari\constitution\extracted_images\image5.png
 PLATE III  : Algorithmic Distortion vs. Global Social and Economic Sustainability
-             File: D:\Sentinari\constitution\extracted_images\image4.png
+             File: E:\Sentinari\constitution\extracted_images\image4.png
 PLATE IV   : Aristotelian Causality Applied to Constitutional Artificial Intelligence
-             File: D:\Sentinari\constitution\walkthrough_assets\slide_04_slide.png
+             File: E:\Sentinari\constitution\walkthrough_assets\slide_04_slide.png
 PLATE V    : Anomaly Superposition Space & Intermediate HDBSCAN Cluster Formation
-             File: D:\Sentinari\constitution\extracted_images\image8.png
+             File: E:\Sentinari\constitution\extracted_images\image8.png
 PLATE VI   : The New Pattern Discovery Workspace & Concertina Card Architecture
-             File: D:\Sentinari\constitution\walkthrough_assets\slide_07_slide.png
+             File: E:\Sentinari\constitution\walkthrough_assets\slide_07_slide.png
 PLATE VII  : The 7-Dimensional Assessment Matrix with Interactive Sliding Scale
-             File: D:\Sentinari\constitution\walkthrough_assets\slide_09_slide.png
+             File: E:\Sentinari\constitution\walkthrough_assets\slide_09_slide.png
 PLATE VIII : Theoretical Engineering Workbench (Dual Python Prototype & MATLAB Simulation)
-             File: D:\Sentinari\constitution\walkthrough_assets\slide_10_slide.png
+             File: E:\Sentinari\constitution\walkthrough_assets\slide_10_slide.png
 PLATE IX   : Oncology Combination Therapy Synergism (Pattern #24 Isobologram Proof)
              File: app/theoretical_engineering.py (MATLAB Pattern 24 Simulation Output)
 PLATE X    : The Working Person's Transition Shield & Labor Migration Corridor
-             File: D:\Sentinari\constitution\walkthrough_assets\slide_11_slide.png
+             File: E:\Sentinari\constitution\walkthrough_assets\slide_11_slide.png
 PLATE XI   : International Regulatory Alignment (ISO 42001, NIST AI RMF, FDA 21 CFR)
-             File: D:\Sentinari\constitution\extracted_images\image7.png
+             File: E:\Sentinari\constitution\extracted_images\image7.png
 PLATE XII  : Formal Attestation of Sole Independent Authorship & Investor Framework
-             File: D:\Sentinari\constitution\walkthrough_assets\slide_12_slide.png
+             File: E:\Sentinari\constitution\walkthrough_assets\slide_12_slide.png
 ========================================================================================
 ```

@@ -1,10 +1,13 @@
+import os
 import sqlite3
 import psycopg2
 from psycopg2.extras import execute_values
 
-PG_URL = "postgresql://postgres:Sentinari_2026_Cloud_Db!@136.71.184.96:5432/sentinari"
+PG_URL = os.environ.get("DATABASE_URL", "")
 
 def migrate():
+    if not PG_URL:
+        raise RuntimeError("Set DATABASE_URL to the target PostgreSQL connection before migration.")
     pg_conn = psycopg2.connect(PG_URL)
     pg_cur = pg_conn.cursor()
 

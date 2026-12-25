@@ -81,7 +81,7 @@ def resolve_pdf_path(pdf_path: str | Path | None = None) -> Path:
     root = Path(__file__).resolve().parents[1]
     candidates = [root / "gci" / "Booklet_WCY_2026.pdf"]
     if os.name == "nt":
-        candidates.append(Path(r"D:\sentinari\gci\Booklet_WCY_2026.pdf"))
+        candidates.append(Path(r"E:\sentinari\gci\Booklet_WCY_2026.pdf"))
     return next((candidate for candidate in candidates if candidate.is_file()), candidates[0])
 
 

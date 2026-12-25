@@ -7,11 +7,17 @@ simplicial void detection, and Gemma ONNX sovereign reasoning (:8100).
 
 from __future__ import annotations
 
+import asyncio
+import json
 import math
 import logging
+import os
+import re
+import sqlite3
+import urllib.parse
+import urllib.request
 from typing import Any, Dict, List, Optional
 import numpy as np
-import httpx
 
 logger = logging.getLogger("sentinari.threats")
 
@@ -263,6 +269,301 @@ def execute_exogenous_tda(
 # 4. GEMMA ONNX (:8100) SOVEREIGN REASONING COUNTER-INTERVENTIONS
 # ============================================================================
 
+POLICY_LIBRARY_DIR = "disaster-recovery"
+POLICY_GROUPS = ("OECD", "EU", "US", "Africa", "South Africa")
+
+_STOPWORDS = {
+    "the", "and", "for", "with", "that", "this", "from", "into", "are", "was", "were",
+    "have", "has", "had", "will", "would", "could", "should", "about", "after", "before",
+    "what", "when", "where", "which", "whose", "how", "why", "can", "its", "our", "their",
+}
+
+_CATEGORY_HINTS = {
+    "P1": "conflict crisis response preparedness emergency coordination",
+    "P2": "disaster risk management preparedness response resilience",
+    "P3": "disinformation information integrity communication",
+    "P4": "cyber critical infrastructure resilience response",
+    "P5": "pandemic preparedness outbreak surveillance vaccine countermeasures health emergency",
+    "P6": "biodiversity resource scarcity resilience risk management",
+}
+
+
+def _normalize_name(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", str(value or "").lower()).strip("-")
+
+
+def _policy_group_for(file_name: str) -> str:
+    lower = str(file_name or "").lower()
+    if lower.startswith("south africa"):
+        return "South Africa"
+    if lower.startswith(("oecd",)):
+        return "OECD"
+    if lower.startswith(("eu ", "eu-", "e brics", "securing european")):
+        return "EU"
+    if lower.startswith("us "):
+        return "US"
+    if lower.startswith(("africa", "sadc")):
+        return "Africa"
+    return ""
+
+
+def _library_doc_index() -> Dict[str, Dict[str, Any]]:
+    """Map normalized file names to ingested documents in the local library."""
+    from .library_router import sentinari_library_path
+
+    index: Dict[str, Dict[str, Any]] = {}
+    try:
+        conn = sqlite3.connect(str(sentinari_library_path()), timeout=10)
+        try:
+            rows = conn.execute(
+                "SELECT id, title, source_path FROM documents WHERE source_path IS NOT NULL"
+            ).fetchall()
+        finally:
+            conn.close()
+    except Exception as exc:
+        logger.warning("Policy library document lookup failed: %s", exc)
+        return index
+    for doc_id, title, source_path in rows:
+        base = os.path.basename(str(source_path or "").replace("\\", "/"))
+        stem = base.rsplit(".", 1)[0]
+        key = _normalize_name(stem)
+        if key and key not in index:
+            index[key] = {"doc_id": doc_id, "title": title}
+    return index
+
+
+def list_policy_library() -> Dict[str, Any]:
+    """List the uploaded policy PDFs, grouped for the workspace dropdowns."""
+    from .config import get_project_root
+
+    root = get_project_root() / POLICY_LIBRARY_DIR
+    ingested = _library_doc_index()
+    grouped: Dict[str, List[Dict[str, Any]]] = {g: [] for g in POLICY_GROUPS}
+    try:
+        names = sorted(os.listdir(root))
+    except OSError:
+        names = []
+    for name in names:
+        if not name.lower().endswith(".pdf"):
+            continue
+        group = _policy_group_for(name)
+        if not group:
+            continue
+        key = _normalize_name(name.rsplit(".", 1)[0])
+        doc = ingested.get(key)
+        grouped[group].append(
+            {
+                "file": name,
+                "group": group,
+                "ingested": bool(doc),
+                "doc_id": doc["doc_id"] if doc else None,
+                "doc_title": doc["title"] if doc else None,
+                "url": "/api/threats/policy-file?file=" + urllib.parse.quote(name),
+            }
+        )
+    return {"groups": [{"name": g, "documents": grouped[g]} for g in POLICY_GROUPS]}
+
+
+def _policy_doc_ids() -> set[int]:
+    """Document ids that belong to the uploaded disaster-recovery policy set."""
+    from .config import get_project_root
+
+    ingested = _library_doc_index()
+    root = get_project_root() / POLICY_LIBRARY_DIR
+    ids: set[int] = set()
+    try:
+        names = os.listdir(root)
+    except OSError:
+        names = []
+    for name in names:
+        if not name.lower().endswith(".pdf") or not _policy_group_for(name):
+            continue
+        doc = ingested.get(_normalize_name(name.rsplit(".", 1)[0]))
+        if doc and doc.get("doc_id") is not None:
+            ids.add(int(doc["doc_id"]))
+    return ids
+
+
+def _query_tokens(text: str, cap: int = 8) -> List[str]:
+    tokens = re.findall(r"[a-z0-9]{3,}", str(text or "").lower())
+    return [t for t in dict.fromkeys(tokens) if t not in _STOPWORDS][:cap]
+
+
+def _priority_from_category(category: str) -> str:
+    lower = str(category or "").strip().lower()
+    for prefix in ("p1", "p2", "p3", "p4", "p5", "p6"):
+        if lower.startswith(prefix):
+            return prefix.upper()
+    for marker, code in (
+        ("geoeconomic", "P1"),
+        ("extreme weather", "P2"),
+        ("misinformation", "P3"),
+        ("cyber", "P4"),
+        ("biological", "P5"),
+        ("biodiversity", "P6"),
+    ):
+        if marker in lower:
+            return code
+    return ""
+
+
+def retrieve_threat_evidence(
+    scenario: str,
+    category: str = "",
+    limit: int = 6,
+    policy_title: str = "",
+    priority: str = "",
+) -> List[Dict[str, Any]]:
+    """Find relevant chunks in the ingested library for a threat scenario."""
+    from .library_router import sentinari_library_path
+
+    scenario_text = str(scenario or "").strip()
+    tokens = _query_tokens(scenario_text)
+    priority = (str(priority or "").strip()[:2].upper()) or _priority_from_category(category)
+    hint_text = _CATEGORY_HINTS.get(priority, str(category or ""))
+    hint_tokens = _query_tokens(hint_text)
+    focus_tokens = _query_tokens(policy_title, cap=4)
+
+    all_tokens = list(dict.fromkeys(tokens + hint_tokens + focus_tokens))
+    if not all_tokens:
+        return []
+    token_limit = 80 if tokens else 40
+    if not tokens:
+        token_limit = 40
+
+    candidates: Dict[int, Dict[str, Any]] = {}
+    weights: Dict[str, float] = {}
+    try:
+        conn = sqlite3.connect(str(sentinari_library_path()), timeout=15)
+        conn.row_factory = sqlite3.Row
+        try:
+            for tok in all_tokens:
+                try:
+                    df = int(
+                        conn.execute(
+                            "SELECT COUNT(*) FROM chunk_fts WHERE chunk_fts MATCH ?",
+                            (f'"{tok}"',),
+                        ).fetchone()[0]
+                    )
+                except Exception:
+                    df = 0
+                weights[tok] = 1.0 / (1.0 + math.log10(1.0 + max(0, df)))
+                if df == 0:
+                    continue
+                rows = conn.execute(
+                    """
+                    SELECT c.id AS chunk_id, c.document_id, c.content,
+                           d.title, d.scientific_field, d.topic, d.source_path
+                    FROM chunk_fts
+                    JOIN chunks c ON c.id = chunk_fts.rowid
+                    JOIN documents d ON d.id = c.document_id
+                    WHERE chunk_fts MATCH ?
+                    ORDER BY bm25(chunk_fts) ASC
+                    LIMIT ?
+                    """,
+                    (f'"{tok}"', token_limit),
+                ).fetchall()
+                for row in rows:
+                    cid = int(row["chunk_id"])
+                    if cid not in candidates:
+                        candidates[cid] = dict(row)
+        finally:
+            conn.close()
+    except Exception as exc:
+        logger.warning("Threat evidence retrieval failed: %s", exc)
+        return []
+
+    allowed_non_policy_fields = {
+        "P2": {"environmental-science", "earth-sciences", "ecology-environmental-biology", "engineering", "medicine", "physics", "mathematics"},
+        "P4": {"computer-and-information-sciences", "engineering", "war", "mathematics", "physics"},
+        "P5": {"medicine", "biology", "genetics-molecular-biology", "ecology-environmental-biology", "earth-sciences", "chemistry"},
+        "P6": {"ecology-environmental-biology", "environmental-science", "earth-sciences", "biology", "genetics-molecular-biology"},
+    }.get(priority)
+    policy_ids = _policy_doc_ids()
+
+    def _contains(text: str, token: str) -> bool:
+        return re.search(r"\b" + re.escape(token) + r"\b", text) is not None
+
+    scored: List[Dict[str, Any]] = []
+    for row in candidates.values():
+        content = str(row.get("content") or "")
+        content_lc = content[:6000].lower()
+        title_lc = str(row.get("title") or "").lower()
+        field = str(row.get("scientific_field") or "").lower()
+        doc_id = int(row.get("document_id") or 0)
+        is_policy = doc_id in policy_ids
+        if allowed_non_policy_fields and not is_policy and field not in allowed_non_policy_fields:
+            continue
+        score = 0.0
+        for tok in tokens:
+            w = weights.get(tok, 0.3)
+            if _contains(title_lc, tok):
+                score += 3.0 * w
+            if _contains(content_lc, tok):
+                score += 1.5 * w
+        for tok in hint_tokens:
+            w = weights.get(tok, 0.3)
+            if _contains(title_lc, tok) or _contains(content_lc, tok):
+                score += 1.0 * w
+        for tok in focus_tokens:
+            if _contains(title_lc, tok):
+                score += 2.0 * weights.get(tok, 0.3)
+        if is_policy:
+            score *= 1.8
+        if score <= 0:
+            continue
+        row["score"] = round(score, 3)
+        scored.append(row)
+
+    scored.sort(key=lambda item: item["score"], reverse=True)
+    picked: List[Dict[str, Any]] = []
+    per_doc: Dict[int, int] = {}
+    for row in scored:
+        doc_id = int(row.get("document_id") or 0)
+        if per_doc.get(doc_id, 0) >= 2:
+            continue
+        per_doc[doc_id] = per_doc.get(doc_id, 0) + 1
+        picked.append(
+            {
+                "chunk_id": row.get("chunk_id"),
+                "document_id": doc_id,
+                "title": row.get("title"),
+                "scientific_field": row.get("scientific_field") or row.get("topic") or "",
+                "source_path": os.path.basename(str(row.get("source_path") or "")),
+                "content": str(row.get("content") or ""),
+                "score": row["score"],
+            }
+        )
+        if len(picked) >= max(1, int(limit)):
+            break
+    return picked
+
+
+def _format_evidence_block(evidence: Optional[List[Dict[str, Any]]]) -> str:
+    if not evidence:
+        return "No matching documents were found in the local library for this scenario."
+    parts = []
+    for idx, item in enumerate(evidence, 1):
+        title = str(item.get("title") or "Untitled document")
+        field = str(item.get("scientific_field") or "")
+        excerpt = re.sub(r"\s+", " ", str(item.get("content") or "")).strip()[:1100]
+        header = f"[S{idx}] {title}" + (f" ({field})" if field else "")
+        parts.append(f"{header}:\n{excerpt}")
+    return "\n\n".join(parts)
+
+
+def _post_json(url: str, payload: Dict[str, Any], timeout: float) -> Dict[str, Any]:
+    data = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=data,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
 async def query_gemma_threat_intervention(
     threat_category: str,
     priority: str,
@@ -270,69 +571,70 @@ async def query_gemma_threat_intervention(
     tda_summary: Dict[str, Any],
     gaussian_projection: Dict[str, Any],
     clinician_notes: str = "",
-    country_matrix: Optional[Dict[str, Any]] = None
+    country_matrix: Optional[Dict[str, Any]] = None,
+    evidence: Optional[List[Dict[str, Any]]] = None,
+    selected_policy: Optional[Dict[str, Any]] = None,
 ) -> str:
     """
-    Prompts local Gemma ONNX engine on port 8100 to cross-examine the exogenous
-    threat vector and generate an actionable, structured counter-intervention protocol
-    grounded in the 100-Year Constitution.
+    Ask local Gemma (:8100) for a concrete, evidence-grounded solution protocol
+    for an emerging threat, citing the retrieved library documents.
     """
-    prompt = f"""<start_of_turn>user
-You are Gemma, the Sovereign Reasoning Intelligence embedded in the Sentinari Epistemic Architecture (Port 8100).
-Conduct an emergency forensic assessment and strategic counter-intervention protocol for the following Exogenous Threat Vector.
+    scenario = str(clinician_notes or "").strip() or "No specific scenario was supplied. Assess the category in general terms and state the assumptions."
+    policy_focus = ""
+    if selected_policy:
+        policy_focus = (
+            "\n### OPERATOR-SELECTED FOCUS POLICY:\n"
+            f"{selected_policy.get('file')} (title: {selected_policy.get('doc_title') or selected_policy.get('file')})\n"
+        )
+    evidence_block = _format_evidence_block(evidence)
+    prompt = f"""You are Gemma, the strategic reasoning model inside Sentinari.
+Produce a concrete, evidence-grounded solution protocol for a threat BEFORE it becomes an exogenous crisis.
 
-### INPUT THREAT TELEMETRY:
+### THREAT SCENARIO (from the operator):
+{scenario}
+
+### THREAT TELEMETRY:
 - Priority: {priority}
 - Threat Category: {threat_category}
 - Compound Empirical Risk Score: {observed_risk_score} / 1.00
-- TDA Persistence Status: {tda_summary.get('early_warning_status')} (Max H1 Void Lifetime: {tda_summary.get('max_h1_lifetime')}, Persistent Entropy: {tda_summary.get('persistent_entropy')} bits)
+- TDA Status: {tda_summary.get('early_warning_status')} (Max H1 Void Lifetime: {tda_summary.get('max_h1_lifetime')}, Persistent Entropy: {tda_summary.get('persistent_entropy')} bits)
 - Projected Casualty Expectation: {gaussian_projection.get('projections', {}).get('expected_fatalities_k')} thousand
 - Projected Displacement: {gaussian_projection.get('projections', {}).get('displacement_millions')} million citizens
 - Grid / Civil Rupture Exposure: {gaussian_projection.get('projections', {}).get('civil_rupture_pct')}%
-- User / Field Commander Notes: {clinician_notes or 'Standard autonomous sovereign monitoring.'}
-{f"""### ACTIVE ISO-3166 SOVEREIGN FRICTION PROFILES & CASCADING MECHANICS:
-- Ukraine (UKR): {country_matrix.get('ukr', 0.89)*100:.1f}% (+14.2% surge) [Critical / Terminal Rupture]
-- Levant Corridor (ISR): {country_matrix.get('isr', 0.85)*100:.1f}% (+11.7% surge) [Acute / Escalating Flashpoint]
-- Sudan / Sahel (SUD): {country_matrix.get('sud', 0.81)*100:.1f}% (+6.3% increase) [Severe Instability]
-- Taiwan Strait (TWN): {country_matrix.get('twn', 0.78)*100:.1f}% (+8.5% increase) [High Strategic Strain]
-- Southern Africa (ZAF): {country_matrix.get('zaf', 0.42)*100:.1f}% (Cascade Multiplier: {country_matrix.get('zaf_components', {}).get('cascade_multiplier', 1.0)}x)
-- Cascading Civil Rupture Index: {country_matrix.get('civil_rupture_pct', 58.4)}%""" if country_matrix else ""}
+{policy_focus}
+### EVIDENCE RETRIEVED FROM THE INGESTED LOCAL LIBRARY (cite as [S1], [S2], ...):
+{evidence_block}
 
-### REQUIRED SOVEREIGN DELIVERABLE:
-Provide a rigorous 4-part tactical directive:
-1. **EXOGENOUS SYSTEMIC RUPTURE ASSESSMENT**: Synthesize why the topological H1 void indicates an imminent non-linear tipping point rather than a routine statistical fluctuation.
-2. **CRITICAL INFRASTRUCTURE HARDENING DIRECTIVE**: Specific deterministic actions required for electrical grids, telecommunications, water distribution, and supply chains.
-3. **SOVEREIGN EPISTEMIC DEFENSE PROTOCOL**: Anti-disinformation measures, open telemetry cross-verification, and air-gapped data retention doctrine.
-4. **100-YEAR CONSTITUTIONAL MANDATE**: Citing Articles of the Sentinari Constitution to preserve human dignity, sovereign knowledge continuity, and autonomous community survival.<end_of_turn>
-<start_of_turn>model
+### REQUIRED OUTPUT (specific and actionable; no generic filler):
+1. SCENARIO ASSESSMENT AND EARLY-WARNING INDICATORS: how to detect this threat before it spreads, with measurable signals and data sources.
+2. CROSS-DISCIPLINARY PATTERN SYNTHESIS: patterns from the cited literature across the relevant scientific fields (for example epidemiology, immunology, logistics, behavioural science, economics).
+3. IMMEDIATE CONTAINMENT AND RESPONSE ACTIONS (0-30 days): concrete steps, responsible actors, thresholds for action.
+4. MEDICAL OR TECHNICAL COUNTERMEASURES: for a biological threat cover diagnostics, vaccines, medicines, stockpiles, clinical care and regulatory pathways; otherwise technical countermeasures.
+5. GOVERNANCE, POLICY AND FINANCING: name specific instruments, laws or plans from the cited policies [S#] and say what each one contributes.
+6. 30 / 90 / 365-DAY ACTION PLAN: staged milestones and how to measure success.
+7. EVIDENCE GAPS AND CONFIDENCE: state clearly what the library does not cover, what is model knowledge, and what must be verified.
+
+Rules:
+- Cite [S#] after every claim taken from the evidence.
+- Mark any claim that is not in the evidence as "(model knowledge - verify)".
+- Do not invent statistics, document titles, or citations.
+- If the evidence does not cover part of the scenario, say so directly.
 """
+    payload = {
+        "messages": [{"role": "user", "content": prompt}],
+        "domain": "geopolitics_and_threat_matrix",
+        "temperature": 0.2,
+        "max_tokens": 1600,
+    }
     try:
-        async with httpx.AsyncClient(timeout=35.0) as client:
-            resp = await client.post(
-                "http://127.0.0.1:8100/api/inference/chat",
-                json={
-                    "prompt": prompt,
-                    "persona": "sovereign_epistemic_commander",
-                    "domain": "geopolitics_and_threat_matrix",
-                    "temperature": 0.25,
-                    "max_tokens": 800
-                }
-            )
-            if resp.status_code == 200:
-                data = resp.json()
-                return data.get("reply") or data.get("response") or data.get("text") or "Gemma completed evaluation with empty response payload."
-            else:
-                return f"[Gemma Inference Port 8100 returned HTTP {resp.status_code}]: Unable to complete autonomous synthesis."
+        data = await asyncio.to_thread(_post_json, "http://127.0.0.1:8100/api/inference/chat", payload, 240.0)
+        reply = data.get("reply") or data.get("response") or data.get("text")
+        if reply:
+            return str(reply)
+        return "[Gemma returned an empty response]"
     except Exception as exc:
-        logger.warning(f"Gemma inference port 8100 call error: {exc}")
-        return (
-            f"**SOVEREIGN INTERVENTION DIRECTIVE (FALLBACK DEGRADED MODE)**\n\n"
-            f"Local Gemma ONNX (:8100) connection interrupted ({exc}). "
-            f"Automated deterministic safety posture engaged:\n"
-            f"- **Threat Category**: {threat_category} ({priority})\n"
-            f"- **TDA Assessment**: {tda_summary.get('early_warning_status')} detected across 14 API state vectors.\n"
-            f"- **Action**: Immediately enact physical grid isolation, air-gap critical SCADA controllers, and distribute local mesh backup power."
-        )
+        logger.warning("Gemma inference port 8100 call error: %s", exc)
+        return f"[Gemma inference error: {exc}] No directive was generated."
 
 
 # ============================================================================

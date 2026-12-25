@@ -4,7 +4,7 @@ import sys
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DOCS_DIR = r"D:\Sentinari\docs"
+DOCS_DIR = r"E:\Sentinari\docs"
 src_pdf = os.path.join(DOCS_DIR, "Sentinari Brochure V2.pdf")
 src_docx = os.path.join(DOCS_DIR, "Sentinari Brochure V2.docx")
 
@@ -21,10 +21,10 @@ print(f"Created: {dst_docx_safename} ({os.path.getsize(dst_docx_safename):,} byt
 print(f"Created: {dst_pdf_master} ({os.path.getsize(dst_pdf_master):,} bytes)")
 
 TARGET_FILES = [
-    r"D:\Sentinari\docs\index.html",
-    r"D:\Sentinari\index.html",
-    r"D:\Sentinari\showcase_portal\index.html",
-    r"D:\Sentinari\templates\portal_landing.html"
+    r"E:\Sentinari\docs\index.html",
+    r"E:\Sentinari\index.html",
+    r"E:\Sentinari\showcase_portal\index.html",
+    r"E:\Sentinari\templates\portal_landing.html"
 ]
 
 BROCHURE_CARD_HTML = """

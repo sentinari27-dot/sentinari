@@ -23,7 +23,9 @@ def _fts_query_from_text(query: str) -> str:
     if not tokens:
         return ""
     tokens = tokens[:8]
-    return " AND ".join(f'"{t}"' for t in tokens)
+    # Keep a broad lexical candidate set; hybrid fusion and a later reranker
+    # decide relevance instead of requiring every query token to occur.
+    return " OR ".join(f'"{t}"' for t in tokens)
 
 
 def _topic_query_tokens(query: str) -> list[str]:
@@ -133,7 +135,9 @@ def _pg_tsquery_from_text(query: str) -> str:
     chosen = tokens
     if not chosen:
         return ""
-    return " & ".join(chosen[:10])
+    # OR retrieval prevents one absent query token from eliminating an
+    # otherwise useful cross-domain passage. RRF handles the final ordering.
+    return " | ".join(chosen[:10])
 
 
 def search_chunks(
@@ -157,7 +161,7 @@ def search_chunks(
             try:
                 from .llm_gateway import get_gateway
 
-                query_embedding = get_gateway().embed(str(query).strip()[:2000])
+                query_embedding = get_gateway().embed_query(str(query).strip()[:2000])
             except Exception:
                 query_embedding = None
         if not tsq and not query_embedding:
@@ -288,7 +292,7 @@ def _run_pg_vector_query(
     source_collection: str | None,
     candidate_cap: int,
 ) -> list[dict[str, Any]]:
-    if not query_embedding or len(query_embedding) != 768:
+    if not query_embedding or len(query_embedding) != 1024:
         return []
     vec_literal = "[" + ",".join(f"{float(v):.6f}" for v in query_embedding) + "]"
     sql = """
@@ -398,19 +402,22 @@ def _search_library_chunks_pg(
         )
 
     merged_by_id: dict[int, dict[str, Any]] = {}
-    for row in fts_rows:
+    for fts_rank, row in enumerate(fts_rows, start=1):
         cid = int(row.get("chunk_id") or 0)
         row["_from_fts"] = True
+        row["_fts_rank"] = fts_rank
         merged_by_id[cid] = row
 
-    for vrow in vec_rows:
+    for vector_rank, vrow in enumerate(vec_rows, start=1):
         cid = int(vrow.get("chunk_id") or 0)
         if cid in merged_by_id:
             merged_by_id[cid]["l2_distance"] = float(vrow.get("l2_distance") or 0.0)
             merged_by_id[cid]["vector_similarity"] = float(vrow.get("vector_similarity") or 0.0)
             merged_by_id[cid]["_from_vec"] = True
+            merged_by_id[cid]["_vector_rank"] = vector_rank
         else:
             vrow["_from_vec"] = True
+            vrow["_vector_rank"] = vector_rank
             merged_by_id[cid] = vrow
 
     rows = list(merged_by_id.values())
@@ -459,13 +466,20 @@ def _search_library_chunks_pg(
                     pass
 
         l2_score = (1.0 / (1.0 + float(l2_dist))) if l2_dist is not None else max(0.0, vector_sim)
-        hybrid_bonus = 2.0 if (row.get("_from_fts") and row.get("_from_vec")) else 0.0
-        total_score = lexical_score + (l2_score * 5.0 if (l2_dist is not None or vector_sim > 0) else 0.0) + hybrid_bonus
+        # Reciprocal-rank fusion combines the independently retrieved lexical
+        # and dense candidate lists without comparing incompatible raw scores.
+        fts_rank = row.get("_fts_rank")
+        vector_rank = row.get("_vector_rank")
+        rrf_score = (1.0 / (60 + int(fts_rank)) if fts_rank else 0.0) + (
+            1.0 / (60 + int(vector_rank)) if vector_rank else 0.0
+        )
+        total_score = rrf_score
 
         row["lexical_score"] = round(lexical_score, 4)
         if l2_dist is not None:
             row["l2_distance"] = round(float(l2_dist), 4)
         row["vector_score"] = round(float(l2_score), 4)
+        row["rrf_score"] = round(rrf_score, 6)
         row["relevance_score"] = total_score
         if coding_focus:
             row["relevance_score"] *= _coding_source_boost(row)
@@ -473,6 +487,8 @@ def _search_library_chunks_pg(
         row.pop("embedding_json", None)
         row.pop("_from_fts", None)
         row.pop("_from_vec", None)
+        row.pop("_fts_rank", None)
+        row.pop("_vector_rank", None)
         if not coding_focus and _is_noise_source(row.get("source_path")):
             row["relevance_score"] *= 0.75
 
@@ -665,6 +681,7 @@ def search_chunks_cross_sector(
     scientific_field: str | None = None,
     limit: int = 3,
     exclude_chunk_ids: set[int] | None = None,
+    query_embedding: list[float] | None = None,
     mode: str | None = None,
 ) -> list[dict[str, Any]]:
     """Probe a rotationally-different Sentinel domain for structural analogs.
@@ -675,31 +692,61 @@ def search_chunks_cross_sector(
     retrieval path.
     """
     try:
+        from .db import _get_pg_url
+
+        if not scientific_field:
+            return []
+        caller_domain = _domain_for_field(scientific_field or "")
+        excluded = exclude_chunk_ids or set()
+        result_limit = max(1, int(limit))
+        domains = [domain for domain in _CROSS_SECTOR_ROTATION if domain != caller_domain]
+        if not domains:
+            domains = list(_CROSS_SECTOR_ROTATION.values())
+
+        # In PostgreSQL mode search each non-caller domain independently, so
+        # a large primary field cannot crowd every other discipline out.
+        if _get_pg_url():
+            per_domain: list[list[dict[str, Any]]] = []
+            for domain in domains:
+                candidates = search_chunks(
+                    conn,
+                    query=query,
+                    limit=max(4, result_limit * 2),
+                    scientific_field=domain,
+                    query_embedding=query_embedding,
+                    mode=mode,
+                )
+                per_domain.append([
+                    row for row in candidates
+                    if int(row.get("chunk_id") or 0) not in excluded
+                    and _domain_for_field(str(row.get("scientific_field") or "")) != caller_domain
+                ])
+            merged: list[dict[str, Any]] = []
+            # Round-robin by rank preserves representation across fields.
+            depth = 0
+            while len(merged) < result_limit and any(depth < len(rows) for rows in per_domain):
+                for candidates in per_domain:
+                    if depth < len(candidates) and len(merged) < result_limit:
+                        row = candidates[depth]
+                        row["cross_sector"] = True
+                        merged.append(row)
+                depth += 1
+            return merged
+
+        # Keep the lightweight SQLite compatibility behavior when PostgreSQL
+        # is not configured; this path remains lexical-only by design.
         target_domain = cross_sector_target(scientific_field)
         if not target_domain:
             return []
-        caller_domain = _domain_for_field(scientific_field or "")
-        probe_rows = search_chunks(
-            conn,
-            query=query,
-            limit=max(8, int(limit) * 4),
-            mode=mode,
-        )
-        excluded = exclude_chunk_ids or set()
-        merged: list[dict[str, Any]] = []
+        probe_rows = search_chunks(conn, query=query, limit=max(8, result_limit * 4), query_embedding=query_embedding, mode=mode)
+        merged = []
         for row in probe_rows:
             row_domain = _domain_for_field(str(row.get("scientific_field") or ""))
-            if not row_domain or row_domain == caller_domain:
-                continue
-            if row_domain != target_domain:
-                continue
-            if int(row.get("chunk_id") or 0) in excluded:
-                continue
-            row["cross_sector"] = True
-            row["relevance_score"] = float(row.get("relevance_score") or 0.0) * 0.6
-            merged.append(row)
-            if len(merged) >= max(1, int(limit)):
-                break
+            if row_domain and row_domain != caller_domain and row_domain == target_domain and int(row.get("chunk_id") or 0) not in excluded:
+                row["cross_sector"] = True
+                merged.append(row)
+                if len(merged) >= result_limit:
+                    break
         return merged
     except Exception:
         return []

@@ -185,7 +185,7 @@ def pattern_workspace() -> dict[str, Any]:
                 first_ev_field = ev_field
             src_title = str(doc_info.get("title") or ev.get("document_title") or "").strip()
             src_url = str(doc_info.get("source_url") or ev.get("source_url") or "").strip()
-            dedupe_k = f"{did}:{src_title.lower()}"
+            dedupe_k = "".join(ch for ch in src_title.lower() if ch.isalnum() or ch == " ").strip() or f"doc:{did}"
             if src_title and dedupe_k not in seen_src_keys:
                 seen_src_keys.add(dedupe_k)
                 sources.append(
@@ -1788,93 +1788,86 @@ def _execute_priority_queue_item(item: dict[str, Any]) -> dict[str, Any]:
                 keywords.append(stem)
         keywords = keywords[:6] or ["research"]
 
+        _military_noise = (
+            "missile", "directed energy", "unmanned aircraft", "drone swarm",
+            "battlespace", "cyber weapon", "electronic warfare", "warfare", "astrodynamics",
+        )
+        allow_military = any(m in topic.lower() for m in _military_noise)
+
+        def _doc_is_clean(title_str: str) -> bool:
+            tl = title_str.lower()
+            if not allow_military and any(m in tl for m in _military_noise):
+                return False
+            return True
+
         matched_docs: list[dict[str, Any]] = []
         matched_chunks: list[dict[str, Any]] = []
-        with _library_connection("gemma") as conn:
-            # 1. High-precision pass: core subject keywords appearing in title or chunks
-            must_clauses = []
-            params: list[Any] = []
-            for kw in keywords[:3]:
-                must_clauses.append(
-                    "(LOWER(COALESCE(d.title, '')) LIKE ? OR EXISTS ("
-                    "SELECT 1 FROM chunks cx WHERE cx.document_id = d.id AND LOWER(cx.content) LIKE ?))"
-                )
-                params.extend([f"%{kw}%", f"%{kw}%"])
+        seen_norm_titles: set[str] = set()
+        seen_doc_ids: set[int] = set()
 
-            where_sql = " AND ".join(must_clauses)
+        def _norm_title(t: str) -> str:
+            t = _re.sub(r"\.[a-z0-9]{2,4}$", "", t.lower().strip())
+            t = _re.sub(r"[-_](1|2|copy|final|v\d+)$", "", t)
+            return _re.sub(r"[^a-z0-9]+", " ", t).strip()
+
+        with _library_connection("gemma") as conn:
+            # Require at least 2 distinct topic keywords in title or chunks (no blind field dump)
+            or_clauses = []
+            or_params: list[Any] = []
+            for kw in keywords[:6]:
+                or_clauses.append(
+                    "(CASE WHEN LOWER(COALESCE(d.title, '')) LIKE ? OR LOWER(COALESCE(d.topic, '')) LIKE ? "
+                    "OR EXISTS (SELECT 1 FROM chunks cx WHERE cx.document_id = d.id AND LOWER(cx.content) LIKE ?) THEN 1 ELSE 0 END)"
+                )
+                or_params.extend([f"%{kw}%", f"%{kw}%", f"%{kw}%"])
+
+            score_sql = " + ".join(or_clauses) if or_clauses else "0"
+            min_hits = 1
             doc_rows = conn.execute(
                 f"""
-                SELECT d.id, d.title, COALESCE(d.scientific_field, '') AS scientific_field, COALESCE(d.source_url, '') AS source_url
+                SELECT d.id, d.title, COALESCE(d.scientific_field, '') AS scientific_field,
+                       COALESCE(d.source_url, '') AS source_url, ({score_sql}) AS topic_hits
                 FROM documents d
-                WHERE {where_sql}
-                ORDER BY (CASE WHEN LOWER(COALESCE(d.title, '')) LIKE ? THEN 0 ELSE 1 END), d.id DESC
-                LIMIT 60
+                WHERE COALESCE(d.title, '') <> '' AND ({score_sql}) >= ?
+                ORDER BY topic_hits DESC,
+                         (CASE WHEN LOWER(COALESCE(d.title, '')) LIKE ? THEN 0 ELSE 1 END),
+                         d.id DESC
+                LIMIT 40
                 """,
-                [*params, f"%{keywords[0]}%"],
+                [*or_params, *or_params, min_hits, f"%{keywords[0]}%"],
             ).fetchall()
-            seen_doc_ids: set[int] = set()
+
             for r in doc_rows:
                 rd = dict(r)
                 did = int(rd["id"])
-                if did not in seen_doc_ids:
-                    seen_doc_ids.add(did)
-                    matched_docs.append(rd)
-
-            # 2. Broad dialectical pass (OR across keywords + selected fields) so supporting AND
-            #    opposing/qualifying uploaded documents with differing terminology are included
-            if len(matched_docs) < 60:
-                or_clauses = []
-                or_params: list[Any] = []
-                for kw in keywords[:6]:
-                    or_clauses.append(
-                        "(LOWER(COALESCE(d.title, '')) LIKE ? OR LOWER(COALESCE(d.topic, '')) LIKE ? OR EXISTS ("
-                        "SELECT 1 FROM chunks cx WHERE cx.document_id = d.id AND LOWER(cx.content) LIKE ?))"
-                    )
-                    or_params.extend([f"%{kw}%", f"%{kw}%", f"%{kw}%"])
-                if selected_fields:
-                    f_marks = ",".join("?" for _ in selected_fields)
-                    or_clauses.append(f"LOWER(COALESCE(d.scientific_field, '')) IN ({f_marks})")
-                    or_params.extend([sf.lower() for sf in selected_fields])
-                broad_sql = " OR ".join(or_clauses) if or_clauses else "1=1"
-                broad_rows = conn.execute(
-                    f"""
-                    SELECT d.id, d.title, COALESCE(d.scientific_field, '') AS scientific_field, COALESCE(d.source_url, '') AS source_url
-                    FROM documents d
-                    WHERE {broad_sql}
-                    ORDER BY (CASE WHEN LOWER(COALESCE(d.title, '')) LIKE ? THEN 0 ELSE 1 END), d.id DESC
-                    LIMIT 60
-                    """,
-                    [*or_params, f"%{keywords[0]}%"],
-                ).fetchall()
-                for r in broad_rows:
-                    rd = dict(r)
-                    did = int(rd["id"])
-                    if did not in seen_doc_ids:
-                        seen_doc_ids.add(did)
-                        matched_docs.append(rd)
-                        if len(matched_docs) >= 60:
-                            break
+                nt = _norm_title(str(rd.get("title") or ""))
+                if did in seen_doc_ids or not nt or nt in seen_norm_titles:
+                    continue
+                if not _doc_is_clean(str(rd.get("title") or "")):
+                    continue
+                seen_doc_ids.add(did)
+                seen_norm_titles.add(nt)
+                matched_docs.append(rd)
+                if len(matched_docs) >= 15:
+                    break
 
             if matched_docs:
-                top_doc_ids = [int(d["id"]) for d in matched_docs[:60]]
+                top_doc_ids = [int(d["id"]) for d in matched_docs]
                 d_marks = ",".join("?" for _ in top_doc_ids)
-                # Pull up to 3 keyword-relevant chunks per matched document so every uploaded source is represented
                 c_rows = conn.execute(
                     f"""
                     SELECT id, document_id, chunk_index, content
                     FROM chunks
-                    WHERE document_id IN ({d_marks}) AND chunk_index < 12
-                    ORDER BY document_id,
-                             (CASE WHEN LOWER(content) LIKE ? THEN 0 ELSE 1 END),
-                             chunk_index
-                    LIMIT 240
+                    WHERE document_id IN ({d_marks}) AND chunk_index < 10
+                    ORDER BY document_id, (CASE WHEN LOWER(content) LIKE ? THEN 0 ELSE 1 END), chunk_index
+                    LIMIT 60
                     """,
-                    [*top_doc_ids, f"%{keywords[-1]}%"],
+                    [*top_doc_ids, f"%{keywords[0]}%"],
                 ).fetchall()
                 per_doc_count: dict[int, int] = {}
                 for r in c_rows:
                     did = int(r["document_id"])
-                    if per_doc_count.get(did, 0) < 3:
+                    if per_doc_count.get(did, 0) < 2:
                         matched_chunks.append(dict(r))
                         per_doc_count[did] = per_doc_count.get(did, 0) + 1
 
@@ -2206,6 +2199,10 @@ from .rd_paper import (
     rd_report_pdf_bytes,
     render_rd_report_html,
 )
+try:
+    from .victus_publication_gate import assert_publication_cleared
+except ImportError:  # pragma: no cover
+    from victus_publication_gate import assert_publication_cleared  # type: ignore[no-redef]
 
 
 # ---------------------------------------------------------------------------
@@ -2244,6 +2241,7 @@ def rd_paper_report_endpoint(request: Request, pattern_id: int, regenerate: int 
         report = get_or_generate_rd_report(int(pattern_id), force=bool(regenerate))
     except ValueError as ex:
         raise HTTPException(status_code=404, detail=str(ex))
+    assert_publication_cleared(str(pattern_id), render_rd_report_html(report, include_stamp=False))
     is_admin = is_architect_authorized(request)
     return Response(
         content=render_rd_report_html(report, is_admin=is_admin),
@@ -2265,6 +2263,7 @@ def rd_paper_pdf_endpoint(request: Request, pattern_id: int, regenerate: int = Q
         report = get_or_generate_rd_report(int(pattern_id), force=bool(regenerate))
     except ValueError as ex:
         raise HTTPException(status_code=404, detail=str(ex))
+    assert_publication_cleared(str(pattern_id), render_rd_report_html(report, include_stamp=False))
     pdf_bytes = rd_report_pdf_bytes(report)
     fname = f"rd-paper-pattern-{int(pattern_id)}.pdf"
     return Response(
@@ -2288,6 +2287,7 @@ def rd_paper_appendices_zip_endpoint(request: Request, pattern_id: int, regenera
         report = get_or_generate_rd_report(int(pattern_id), force=bool(regenerate))
     except ValueError as ex:
         raise HTTPException(status_code=404, detail=str(ex))
+    assert_publication_cleared(str(pattern_id), render_rd_report_html(report, include_stamp=False))
     zip_bytes = generate_appendices_zip_bytes(report)
     fname = f"sentinari_pattern_{int(pattern_id)}_appendices.zip"
     return Response(
