@@ -90,3 +90,7 @@ cadquery/
 
 
 /freebuff-sites-build/
+
+# Generated Word add-in launcher outputs
+word-addin-apa-assistant-main/packaging/launcher/bin/
+word-addin-apa-assistant-main/packaging/launcher/obj/
